@@ -74,36 +74,78 @@ function saveSettings() {
   });
 }
 
-function saveMatches(matches) {
-  if (!Array.isArray(matches)) return false;
 
-  const saved = writeStorage(
+async function saveMatches(matches) {
+
+  if (!Array.isArray(matches)) {
+    return false;
+  }
+
+  const updatedAt =
+    new Date().toISOString();
+
+  let indexedSaved = false;
+  let localSaved = false;
+
+  try {
+
+    indexedSaved =
+      await SMART_CACHE.saveMatches(
+        matches,
+        updatedAt
+      );
+
+  } catch (error) {
+
+    console.warn(
+      "Smart Cache salvataggio:", error
+    );
+  }
+
+  localSaved = writeStorage(
     STORAGE.matches,
     matches
   );
 
-  if (!saved) {
+  if (localSaved) {
+
+    localSaved = writeStorage(
+      STORAGE.update,
+      updatedAt
+    );
+  }
+
+  if (!indexedSaved && !localSaved) {
+
     setText(
       "searchStatus",
-      "Memoria non disponibile."
+      "Errore: memoria non disponibile."
     );
+
     return false;
   }
 
   state.matches = matches;
-
-  state.lastUpdate =
-    new Date().toISOString();
-
-  writeStorage(
-    STORAGE.update,
-    state.lastUpdate
-  );
+  state.lastUpdate = updatedAt;
 
   renderDashboard();
 
+  setText(
+    "cacheStatus",
+    indexedSaved
+      ? "SMART CACHE 2.0 ATTIVA"
+      : "MEMORIA LOCALE"
+  );
+
+  setText(
+    "searchStatus",
+    matches.length +
+    " partite salvate in memoria."
+  );
+
   return true;
-}
+      }
+
 
 function setText(id, value) {
   const element = byId(id);
