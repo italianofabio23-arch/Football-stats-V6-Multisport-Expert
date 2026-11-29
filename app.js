@@ -517,17 +517,23 @@ function bindEvents() {
     drawBankrollChart
   );
 
+  
+  byId("settingsButton").addEventListener(
+    "click",
+    connectApi
+  );
+
   const tools = {
     aiAnalysis: "Analisi IA",
     antiFalse: "Anti-False 2.0",
     valueBet: "Value Bet",
     betGuide: "Guida giocate",
-    historyButton: "Storico",
-    settingsButton: "Impostazioni"
+    historyButton: "Storico"
   };
 
   Object.entries(tools).forEach(
     ([id, name]) => {
+
       const button = byId(id);
 
       if (!button) return;
@@ -540,8 +546,139 @@ function bindEvents() {
       );
     }
   );
-  
 }
+
+async function connectApi() {
+
+  if (!API_CLIENT.hasToken()) {
+
+    const token = prompt(
+      "V6 MULTISPORT EXPERT\n\n" +
+      "Inserisci il tuo ACCESS_TOKEN di Render:"
+    );
+
+    if (token === null) return;
+
+    if (!API_CLIENT.setToken(token)) {
+
+      alert("Token non valido.");
+      return;
+    }
+  }
+
+  const button = byId("settingsButton");
+
+  button.disabled = true;
+
+  setText(
+    "totalAPI",
+    "Connessione al server Render..."
+  );
+
+  try {
+
+    const data =
+      await API_CLIENT.getStatus();
+
+    if (!Array.isArray(data.sports)) {
+
+      throw new Error(
+        "Risposta server non valida"
+      );
+    }
+
+    renderApiStatus(data.sports);
+
+    setText(
+      "systemStatus",
+      "● SERVER CONNESSO"
+    );
+
+    alert(
+      "V6 MULTISPORT EXPERT\n\n" +
+      "Connessione riuscita!\n" +
+      "API Guardian collegato.\n" +
+      "Nessuna chiamata sportiva consumata."
+    );
+
+  } catch (error) {
+
+    setText(
+      "totalAPI",
+      "Errore: " + error.message
+    );
+
+    alert(error.message);
+
+  } finally {
+
+    button.disabled = false;
+  }
+}
+
+function renderApiStatus(sports) {
+
+  let totalRemaining = 0;
+  let totalLimit = 0;
+  let verified = 0;
+
+  sports.forEach(item => {
+
+    if (!SPORTS[item.sport]) return;
+
+    const limit =
+      Number.isFinite(item.limit) &&
+      item.limit > 0
+        ? item.limit
+        : 100;
+
+    const known =
+      Number.isFinite(item.remaining);
+
+    const remaining = known
+      ? Math.max(
+          0,
+          Math.min(limit, item.remaining)
+        )
+      : null;
+
+    setText(
+      item.sport + "API",
+      known
+        ? remaining + " / " + limit
+        : "— / " + limit
+    );
+
+    const progress = byId(
+      item.sport + "Progress"
+    );
+
+    if (progress) {
+
+      progress.max = limit;
+      progress.value = known
+        ? remaining
+        : 0;
+    }
+
+    totalLimit += limit;
+
+    if (known) {
+
+      totalRemaining += remaining;
+      verified++;
+    }
+  });
+
+  setText(
+    "totalAPI",
+    verified === 3
+      ? "Chiamate disponibili: " +
+        totalRemaining + " / " + totalLimit
+      : "Server connesso - Quote API da verificare"
+  );
+}
+
 
 
 async function initApp() {
