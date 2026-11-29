@@ -457,9 +457,25 @@ function bindEvents() {
     scanMatches
   );
 
+  
+  byId("budgetSettings").addEventListener(
+    "click",
+    configureBankroll
+  );
+
+  byId("openBankroll").addEventListener(
+    "click",
+    openBankrollManager
+  );
+
+  renderBankroll();
+
+  window.addEventListener(
+    "resize",
+    drawBankrollChart
+  );
+
   const tools = {
-    budgetSettings: "Budget iniziale",
-    openBankroll: "Bankroll Manager",
     aiAnalysis: "Analisi IA",
     antiFalse: "Anti-False 2.0",
     valueBet: "Value Bet",
@@ -470,7 +486,6 @@ function bindEvents() {
 
   Object.entries(tools).forEach(
     ([id, name]) => {
-
       const button = byId(id);
 
       if (!button) return;
@@ -483,6 +498,7 @@ function bindEvents() {
       );
     }
   );
+  
 }
 
 function initApp() {
