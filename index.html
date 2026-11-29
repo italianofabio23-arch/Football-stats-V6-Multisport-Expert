@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description"
+        content="V6 MultiSport Expert">
+  <title>V6 MultiSport Expert</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+
+<header class="main-header">
+  <div class="brand-logo">V6</div>
+  <div class="brand-title">
+    <h1>MULTISPORT EXPERT</h1>
+    <p>ADVANCED STATISTICAL INTELLIGENCE</p>
+  </div>
+</header>
+
+<main class="dashboard">
+
+  <section class="system-status">
+    <span id="systemStatus">
+      ● SISTEMA INIZIALIZZAZIONE
+    </span>
+    <span id="cacheStatus">
+      SMART CACHE
+    </span>
+  </section>
+
+  <section class="bankroll-panel">
+
+    <div class="section-header">
+      <h2>BANKROLL CONTROL</h2>
+      <button id="budgetSettings">
+        ⚙
+      </button>
+    </div>
+
+    <p>CAPITALE ATTUALE</p>
+    <h2 id="currentBalance"
+        class="balance">— €</h2>
+
+    <div class="bankroll-grid">
+
+      <div>
+        <span>Budget iniziale</span>
+        <strong id="initialBudget">— €</strong>
+      </div>
+
+      <div>
+        <span>Profitto / Perdita</span>
+        <strong id="netProfit">— €</strong>
+      </div>
+
+      <div>
+        <span>Stake registrato</span>
+        <strong id="currentStake">— €</strong>
+      </div>
+
+      <div>
+        <span>ROI</span>
+        <strong id="bankrollROI">— %</strong>
+      </div>
+
+    </div>
+
+    <canvas id="bankrollChart"
+            height="120"></canvas>
+
+    <button id="openBankroll"
+            class="secondary-button">
+      GESTISCI BANKROLL
+    </button>
+
+  </section>
+
+  <h2 class="section-title">
+    SELEZIONA SPORT
+  </h2>
+
+  <section class="sports-grid">
+
+    <button class="sport-card basketball"
+            data-sport="basketball">
+
+      <span class="sport-icon">🏀</span>
+      <h2>BASKET</h2>
+      <span id="basketballCount">— partite</span>
+
+    </button>
+
+    <button class="sport-card hockey"
+            data-sport="hockey">
+
+      <span class="sport-icon">🏒</span>
+      <h2>HOCKEY</h2>
+      <span id="hockeyCount">— partite</span>
+
+    </button>
+
+    <button class="sport-card baseball"
+            data-sport="baseball">
+
+      <span class="sport-icon">⚾</span>
+      <h2>BASEBALL</h2>
+      <span id="baseballCount">— partite</span>
+
+    </button>
+
+  </section>
+
+  <section class="api-panel">
+
+    <h2>API GUARDIAN</h2>
+
+    <div class="api-row">
+      <span>🏀 Basket</span>
+      <strong id="basketballAPI">— / 100</strong>
+    </div>
+
+    <progress id="basketballProgress"
+              max="100" value="0"></progress>
+
+    <div class="api-row">
+      <span>🏒 Hockey</span>
+      <strong id="hockeyAPI">— / 100</strong>
+    </div>
+
+    <progress id="hockeyProgress"
+              max="100" value="0"></progress>
+
+    <div class="api-row">
+      <span>⚾ Baseball</span>
+      <strong id="baseballAPI">— / 100</strong>
+    </div>
+
+    <progress id="baseballProgress"
+              max="100" value="0"></progress>
+
+    <p id="totalAPI">
+      Disponibilità API da verificare
+    </p>
+
+  </section>
+
+  <section class="search-panel">
+
+    <h2>RADAR STATISTICO</h2>
+
+    <div class="date-filters">
+
+      <button data-days="1"
+              class="date-button active">
+        OGGI
+      </button>
+
+      <button data-days="2"
+              class="date-button">
+        2 GIORNI
+      </button>
+
+      <button data-days="4"
+              class="date-button">
+        4 GIORNI
+      </button>
+
+    </div>
+
+    <label class="filter-option">
+      <input type="checkbox" id="topOnly">
+      Solo anomalie ad alta affidabilità
+    </label>
+
+    <button id="searchButton"
+            class="scan-button">
+      ◎ SCANSIONE MULTISPORT
+    </button>
+
+    <p id="lastUpdate">
+      Ultimo aggiornamento: nessuno
+    </p>
+
+    <p id="searchStatus" role="status">
+      In attesa dei dati
+    </p>
+
+  </section>
+
+  <section class="tools-grid">
+
+    <button id="aiAnalysis">
+      <span>🧠</span>
+      ANALISI IA
+    </button>
+
+    <button id="antiFalse">
+      <span>🛡️</span>
+      ANTI-FALSE 2.0
+    </button>
+
+    <button id="valueBet">
+      <span>📊</span>
+      VALUE BET
+    </button>
+
+    <button id="betGuide">
+      <span>🎯</span>
+      GUIDA GIOCATE
+    </button>
+
+    <button id="historyButton">
+      <span>📁</span>
+      STORICO
+    </button>
+
+    <button id="settingsButton">
+      <span>⚙️</span>
+      IMPOSTAZIONI
+    </button>
+
+  </section>
+
+  <section class="results-panel">
+
+    <div class="section-header">
+      <h2>ANOMALIE RILEVATE</h2>
+      <span id="resultsCount">—</span>
+    </div>
+
+    <div id="resultsContainer">
+      <p>Nessuna analisi disponibile.</p>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>
+  <strong>V6 MULTISPORT EXPERT</strong>
+  <p>SMART CACHE • API GUARDIAN • ANTI-FALSE</p>
+  <p>Versione 1.0</p>
+  <small>
+    Analisi statistiche senza garanzia
+    di vincita. Gioca responsabilmente.
+  </small>
+</footer>
+
+</body>
+</html>
