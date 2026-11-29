@@ -448,16 +448,121 @@ function selectDays(days) {
   renderDashboard();
 }
 
-function scanMatches() {
 
-  renderDashboard();
+async function scanMatches() {
 
-  setText(
-    "searchStatus",
-    "API non ancora collegate. " +
-    "Nessuna chiamata consumata."
-  );
+  const button = byId("searchButton");
+
+  if (button.disabled) return;
+
+  button.disabled = true;
+
+  try {
+
+    if (!API_CLIENT.hasToken()) {
+
+      await connectApi();
+
+      if (!API_CLIENT.hasToken()) {
+        return;
+      }
+    }
+
+    const now = new Date();
+
+    const date =
+      now.getFullYear() + "-" +
+      String(now.getMonth() + 1)
+        .padStart(2, "0") + "-" +
+      String(now.getDate())
+        .padStart(2, "0");
+
+    const report = [];
+
+    for (const sport of Object.keys(SPORTS)) {
+
+      setText(
+        "searchStatus",
+        "Test API " + SPORTS[sport] + "..."
+      );
+
+      try {
+
+        const data =
+          await API_CLIENT.getGames(
+            sport,
+            date
+          );
+
+        if (!Array.isArray(data.games)) {
+
+          throw new Error(
+            "Risposta non valida"
+          );
+        }
+
+        report.push(
+          SPORTS[sport] + ": " +
+          data.games.length +
+          " partite ricevute"
+        );
+
+        console.info(
+          "V6 TEST", sport,
+          data.games.length,
+          data.source
+        );
+
+      } catch (error) {
+
+        report.push(
+          SPORTS[sport] + ": " +
+          error.message
+        );
+      }
+    }
+
+    try {
+
+      const status =
+        await API_CLIENT.getStatus();
+
+      if (Array.isArray(status.sports)) {
+
+        renderApiStatus(status.sports);
+      }
+
+    } catch (error) {
+
+      console.warn(
+        "Contatore API:", error
+      );
+    }
+
+    setText(
+      "searchStatus",
+      report.join(" | ")
+    );
+
+    alert(
+      "V6 MULTISPORT - TEST API\n\n" +
+      "Data: " + date + "\n\n" +
+      report.join("\n")
+    );
+
+  } catch (error) {
+
+    setText(
+      "searchStatus",
+      error.message
+    );
+
+  } finally {
+
+    button.disabled = false;
+  }
 }
+
 
 function bindEvents() {
 
