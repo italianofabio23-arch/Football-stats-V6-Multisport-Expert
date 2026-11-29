@@ -1,0 +1,513 @@
+
+"use strict";
+
+const STORAGE = {
+  settings: "v6_multi_settings",
+  matches: "v6_multi_matches",
+  update: "v6_multi_last_update"
+};
+
+const SPORTS = {
+  basketball: "Basket",
+  hockey: "Hockey",
+  baseball: "Baseball"
+};
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function readStorage(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify(value)
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const savedSettings = readStorage(
+  STORAGE.settings, {}
+) || {};
+
+const state = {
+  sport: SPORTS[savedSettings.sport]
+    ? savedSettings.sport
+    : "all",
+
+  days: [1, 2, 4].includes(savedSettings.days)
+    ? savedSettings.days
+    : 1,
+
+  topOnly: savedSettings.topOnly === true,
+
+  matches: readStorage(
+    STORAGE.matches, []
+  ),
+
+  lastUpdate: readStorage(
+    STORAGE.update, null
+  )
+};
+
+if (!Array.isArray(state.matches)) {
+  state.matches = [];
+}
+
+function saveSettings() {
+  return writeStorage(STORAGE.settings, {
+    sport: state.sport,
+    days: state.days,
+    topOnly: state.topOnly
+  });
+}
+
+function saveMatches(matches) {
+  if (!Array.isArray(matches)) return false;
+
+  const saved = writeStorage(
+    STORAGE.matches,
+    matches
+  );
+
+  if (!saved) {
+    setText(
+      "searchStatus",
+      "Memoria non disponibile."
+    );
+    return false;
+  }
+
+  state.matches = matches;
+
+  state.lastUpdate =
+    new Date().toISOString();
+
+  writeStorage(
+    STORAGE.update,
+    state.lastUpdate
+  );
+
+  renderDashboard();
+
+  return true;
+}
+
+function setText(id, value) {
+  const element = byId(id);
+
+  if (element) {
+    element.textContent = value;
+  }
+}
+
+function validDate(match) {
+  const date = new Date(match.date);
+
+  if (!Number.isFinite(date.getTime())) {
+    return false;
+  }
+
+  const now = new Date();
+
+  const end = new Date(now);
+  end.setHours(0, 0, 0, 0);
+  end.setDate(end.getDate() + state.days);
+
+  return date >= now && date < end;
+}
+
+function availableMatches() {
+  return state.matches.filter(match => {
+
+    if (!match || !SPORTS[match.sport]) {
+      return false;
+    }
+
+    if (!validDate(match)) {
+      return false;
+    }
+
+    return ![
+      "finished",
+      "cancelled",
+      "postponed",
+      "live"
+    ].includes(match.status);
+  });
+}
+
+function filteredMatches() {
+  return availableMatches().filter(match => {
+
+    if (
+      state.sport !== "all" &&
+      match.sport !== state.sport
+    ) {
+      return false;
+    }
+
+    if (!match.anomaly) {
+      return false;
+    }
+
+    if (
+      state.topOnly &&
+      match.reliability !== "high"
+    ) {
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function updateSportButtons() {
+  document.querySelectorAll(
+    ".sport-card"
+  ).forEach(button => {
+
+    const active =
+      button.dataset.sport === state.sport;
+
+    button.classList.toggle(
+      "active", active
+    );
+
+    button.setAttribute(
+      "aria-pressed", String(active)
+    );
+  });
+}
+
+function updateDateButtons() {
+  document.querySelectorAll(
+    ".date-button"
+  ).forEach(button => {
+
+    const active =
+      Number(button.dataset.days)
+      === state.days;
+
+    button.classList.toggle(
+      "active", active
+    );
+
+    button.setAttribute(
+      "aria-pressed", String(active)
+    );
+  });
+
+  byId("topOnly").checked = state.topOnly;
+}
+
+function updateSportCounts() {
+  const matches = availableMatches();
+
+  Object.keys(SPORTS).forEach(sport => {
+
+    const count = matches.filter(
+      match => match.sport === sport
+    ).length;
+
+    setText(
+      sport + "Count",
+      count + " partite salvate"
+    );
+  });
+}
+
+function addText(parent, tag, text, css) {
+  const element = document.createElement(tag);
+
+  element.textContent = text;
+
+  if (css) {
+    element.className = css;
+  }
+
+  parent.appendChild(element);
+
+  return element;
+}
+
+function renderMatches() {
+  const container = byId("resultsContainer");
+
+  container.replaceChildren();
+
+  const matches = filteredMatches();
+
+  setText("resultsCount", matches.length);
+
+  if (!matches.length) {
+
+    addText(
+      container,
+      "p",
+      "Nessuna anomalia salvata disponibile."
+    );
+
+    return;
+  }
+
+  matches.forEach(match => {
+
+    const card =
+      document.createElement("article");
+
+    card.className = "match-card";
+
+    addText(
+      card,
+      "small",
+      SPORTS[match.sport].toUpperCase()
+      + " • " + (match.league || ""),
+      "warning"
+    );
+
+    addText(
+      card,
+      "h3",
+      (match.home || "Casa")
+      + " vs "
+      + (match.away || "Ospite")
+    );
+
+    addText(
+      card,
+      "p",
+      new Date(match.date)
+        .toLocaleString("it-IT")
+    );
+
+    addText(
+      card,
+      "strong",
+      match.anomaly
+    );
+
+    const probability = match.probability;
+
+    if (
+      typeof probability === "number" &&
+      Number.isFinite(probability) &&
+      probability >= 0 &&
+      probability <= 100
+    ) {
+
+      addText(
+        card,
+        "h2",
+        probability.toFixed(1) + "%"
+      );
+    }
+
+    const reliability = {
+      high: "ALTA",
+      medium: "MEDIA",
+      low: "BASSA"
+    };
+
+    addText(
+      card,
+      "p",
+      "Affidabilità: " +
+      (
+        reliability[match.reliability]
+        || "Non verificata"
+      )
+    );
+
+    addText(
+      card,
+      "small",
+      "Dati memorizzati • Non in tempo reale"
+    );
+
+    container.appendChild(card);
+  });
+}
+
+function updateCacheStatus() {
+
+  setText(
+    "systemStatus",
+    "● INTERFACCIA ATTIVA"
+  );
+
+  setText(
+    "cacheStatus",
+    "SMART CACHE LOCALE"
+  );
+
+  const date = new Date(state.lastUpdate);
+
+  if (
+    state.lastUpdate &&
+    Number.isFinite(date.getTime())
+  ) {
+
+    setText(
+      "lastUpdate",
+      "Ultimo salvataggio: " +
+      date.toLocaleString("it-IT")
+    );
+
+  } else {
+
+    setText(
+      "lastUpdate",
+      "Ultimo aggiornamento: nessuno"
+    );
+  }
+}
+
+function renderDashboard() {
+  updateSportButtons();
+  updateDateButtons();
+  updateSportCounts();
+  updateCacheStatus();
+  renderMatches();
+}
+
+function selectSport(sport) {
+
+  state.sport =
+    state.sport === sport
+      ? "all"
+      : sport;
+
+  saveSettings();
+  renderDashboard();
+}
+
+function selectDays(days) {
+
+  if (![1, 2, 4].includes(days)) {
+    return;
+  }
+
+  state.days = days;
+
+  saveSettings();
+  renderDashboard();
+}
+
+function scanMatches() {
+
+  renderDashboard();
+
+  setText(
+    "searchStatus",
+    "API non ancora collegate. " +
+    "Nessuna chiamata consumata."
+  );
+}
+
+function bindEvents() {
+
+  document.querySelectorAll(
+    ".sport-card"
+  ).forEach(button => {
+
+    button.addEventListener(
+      "click",
+      () => selectSport(button.dataset.sport)
+    );
+  });
+
+  document.querySelectorAll(
+    ".date-button"
+  ).forEach(button => {
+
+    button.addEventListener(
+      "click",
+      () => selectDays(
+        Number(button.dataset.days)
+      )
+    );
+  });
+
+  byId("topOnly").addEventListener(
+    "change",
+    event => {
+
+      state.topOnly = event.target.checked;
+
+      saveSettings();
+      renderDashboard();
+    }
+  );
+
+  byId("searchButton").addEventListener(
+    "click",
+    scanMatches
+  );
+
+  const tools = {
+    budgetSettings: "Budget iniziale",
+    openBankroll: "Bankroll Manager",
+    aiAnalysis: "Analisi IA",
+    antiFalse: "Anti-False 2.0",
+    valueBet: "Value Bet",
+    betGuide: "Guida giocate",
+    historyButton: "Storico",
+    settingsButton: "Impostazioni"
+  };
+
+  Object.entries(tools).forEach(
+    ([id, name]) => {
+
+      const button = byId(id);
+
+      if (!button) return;
+
+      button.addEventListener(
+        "click",
+        () => alert(
+          name + " - Modulo in sviluppo"
+        )
+      );
+    }
+  );
+}
+
+function initApp() {
+
+  bindEvents();
+  renderDashboard();
+
+  setText(
+    "searchStatus",
+    "Memoria locale caricata. " +
+    "Nessuna richiesta API."
+  );
+
+  setText(
+    "totalAPI",
+    "API Guardian: collegamento da configurare"
+  );
+
+  console.info(
+    "V6 MULTISPORT EXPERT - CORE 1.0"
+  );
+}
+
+document.addEventListener(
+  "DOMContentLoaded",
+  initApp
+);
+  
