@@ -1,0 +1,16 @@
+{
+  "name": "v6-multisport-expert",
+  "version": "1.0.0",
+  "description": "V6 MultiSport Expert Statistical Engine",
+  "main": "server.js",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check api-guardian.cjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {}
+}
