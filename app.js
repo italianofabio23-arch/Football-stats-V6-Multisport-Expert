@@ -501,16 +501,83 @@ function bindEvents() {
   
 }
 
-function initApp() {
+
+async function initApp() {
 
   bindEvents();
   renderDashboard();
 
+  const searchButton = byId("searchButton");
+
+  searchButton.disabled = true;
+
   setText(
     "searchStatus",
-    "Memoria locale caricata. " +
-    "Nessuna richiesta API."
+    "Caricamento memoria Smart Cache..."
   );
+
+  try {
+
+    await SMART_CACHE.open();
+
+    const cached =
+      await SMART_CACHE.loadMatches();
+
+    if (
+      cached &&
+      Array.isArray(cached.matches)
+    ) {
+
+      const cachedTime =
+        Date.parse(cached.lastUpdate) || 0;
+
+      const localTime =
+        Date.parse(state.lastUpdate) || 0;
+
+      if (cachedTime >= localTime) {
+
+        state.matches = cached.matches;
+        state.lastUpdate = cached.lastUpdate;
+      }
+    }
+
+    renderDashboard();
+
+    setText(
+      "cacheStatus",
+      "SMART CACHE 2.0 ATTIVA"
+    );
+
+    setText(
+      "searchStatus",
+      state.matches.length +
+      " partite recuperate dalla memoria. " +
+      "0 chiamate API."
+    );
+
+  } catch (error) {
+
+    console.warn(
+      "Smart Cache:", error
+    );
+
+    renderDashboard();
+
+    setText(
+      "cacheStatus",
+      "MEMORIA LOCALE"
+    );
+
+    setText(
+      "searchStatus",
+      "IndexedDB non disponibile. " +
+      "Utilizzo memoria locale."
+    );
+
+  } finally {
+
+    searchButton.disabled = false;
+  }
 
   setText(
     "totalAPI",
@@ -518,9 +585,10 @@ function initApp() {
   );
 
   console.info(
-    "V6 MULTISPORT EXPERT - CORE 1.0"
+    "V6 MULTISPORT - SMART CACHE 2.0"
   );
 }
+
 
 document.addEventListener(
   "DOMContentLoaded",
