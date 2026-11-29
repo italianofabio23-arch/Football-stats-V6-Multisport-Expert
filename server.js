@@ -170,15 +170,32 @@ async function getGames(sport, date) {
 
   const data = await response.json();
 
+  
   if (
     data.errors &&
     Object.keys(data.errors).length > 0
   ) {
 
+    let details = JSON.stringify(data.errors);
+
+    for (const secret of [API_KEY, ACCESS_TOKEN]) {
+      if (secret) {
+        details = details.split(secret)
+          .join("[REDACTED]");
+      }
+    }
+
+    console.error(
+      "API DIAGNOSTIC:",
+      sport,
+      details.slice(0, 1500)
+    );
+
     throw new Error(
-      "API: richiesta non disponibile"
+      "API " + sport + ": richiesta rifiutata"
     );
   }
+  
 
   if (!Array.isArray(data.response)) {
 
