@@ -426,7 +426,198 @@ function renderMatches() {
 
     card.appendChild(teams);
 
-    if (match.anomaly) {
+    
+    if (
+      match.sport === "basketball" &&
+      match.basketAnalysis
+    ) {
+
+      const analysis = match.basketAnalysis;
+
+      const home = analysis.home.last20;
+      const away = analysis.away.last20;
+
+      function format(value) {
+
+        return Number.isFinite(value)
+          ? value.toFixed(1)
+          : "—";
+      }
+
+      const panel =
+        document.createElement("div");
+
+      panel.style.cssText =
+        "background:#090e16;" +
+        "padding:12px;" +
+        "border-radius:10px;" +
+        "border:1px solid #283142;" +
+        "margin:10px 0;";
+
+      addText(
+        panel,
+        "strong",
+        "BASKET ENGINE 1.0",
+        "warning"
+      );
+
+      addText(
+        panel,
+        "p",
+        "Campione storico: " +
+        home.sample + " casa / " +
+        away.sample + " ospite"
+      );
+
+      function statRow(label, h, a) {
+
+        const row =
+          document.createElement("div");
+
+        row.style.cssText =
+          "display:grid;" +
+          "grid-template-columns:" +
+          "1fr 2fr 1fr;" +
+          "align-items:center;" +
+          "text-align:center;" +
+          "gap:5px;" +
+          "padding:10px 0;" +
+          "font-size:12px;" +
+          "border-bottom:1px solid #283142;";
+
+        addText(
+          row,
+          "strong",
+          format(h),
+          "warning"
+        );
+
+        addText(
+          row,
+          "span",
+          label
+        );
+
+        addText(
+          row,
+          "strong",
+          format(a),
+          "warning"
+        );
+
+        panel.appendChild(row);
+      }
+
+      statRow(
+        "Punti segnati",
+        home.pointsFor,
+        away.pointsFor
+      );
+
+      statRow(
+        "Punti subiti",
+        home.pointsAgainst,
+        away.pointsAgainst
+      );
+
+      statRow(
+        "Totale partita",
+        home.totalPoints,
+        away.totalPoints
+      );
+
+      statRow(
+        "Totale 1° tempo",
+        home.firstHalf,
+        away.firstHalf
+      );
+
+      statRow(
+        "Totale 2° tempo",
+        home.secondHalf,
+        away.secondHalf
+      );
+
+      statRow(
+        "Totale 1° quarto",
+        home.quarters?.q1,
+        away.quarters?.q1
+      );
+
+      statRow(
+        "Totale 2° quarto",
+        home.quarters?.q2,
+        away.quarters?.q2
+      );
+
+      statRow(
+        "Totale 3° quarto",
+        home.quarters?.q3,
+        away.quarters?.q3
+      );
+
+      statRow(
+        "Totale 4° quarto",
+        home.quarters?.q4,
+        away.quarters?.q4
+      );
+
+      statRow(
+        "Vittorie storiche %",
+        home.winRate?.percentage,
+        away.winRate?.percentage
+      );
+
+      statRow(
+        "2T > 1T (%)",
+        home.morePointsSecondHalf?.percentage,
+        away.morePointsSecondHalf?.percentage
+      );
+
+      addText(
+        panel,
+        "p",
+        "Partite con dati dei tempi: " +
+        home.completeHalfSample +
+        " / " +
+        away.completeHalfSample
+      );
+
+      addText(
+        panel,
+        "p",
+        "Scontri diretti disponibili: " +
+        (analysis.h2h?.sample || 0)
+      );
+
+      addText(
+        panel,
+        "strong",
+        analysis.sufficientData
+          ? "CAMPIONE MINIMO RAGGIUNTO"
+          : "DATI STORICI INSUFFICIENTI",
+        analysis.sufficientData
+          ? "positive"
+          : "warning"
+      );
+
+      addText(
+        panel,
+        "p",
+        "ESITO: NON ANCORA VALIDATO",
+        "warning"
+      );
+
+      addText(
+        panel,
+        "small",
+        "Medie e frequenze storiche. " +
+        "Non sono probabilita future."
+      );
+
+      card.appendChild(panel);
+
+    } else if (match.anomaly) {
 
       addText(
         card,
@@ -440,6 +631,7 @@ function renderMatches() {
         match.probability >= 0 &&
         match.probability <= 100
       ) {
+
         addText(
           card,
           "h2",
@@ -456,6 +648,7 @@ function renderMatches() {
         "warning"
       );
     }
+    
 
     addText(
       card,
