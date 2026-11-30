@@ -374,13 +374,72 @@ const ANOMALY_DETECTOR = (() => {
       });
     }
 
+    
+    const winnerMarkets = [
+
+      {
+        key: "homeWinner",
+
+        homeKey: "winRate",
+
+        awayKey: "lossRate",
+
+        label:
+          "Vittoria casa (risultato finale)",
+
+        group: "winner"
+      },
+
+      {
+        key: "awayWinner",
+
+        homeKey: "lossRate",
+
+        awayKey: "winRate",
+
+        label:
+          "Vittoria ospite (risultato finale)",
+
+        group: "winner"
+      }
+
+    ].filter(market => {
+
+      const homeVenue =
+        analysis.home.atHome;
+
+      const awayVenue =
+        analysis.away.awayGames;
+
+      const h =
+        homeVenue?.[market.homeKey];
+
+      const a =
+        awayVenue?.[market.awayKey];
+
+      return (
+
+        validFrequency(h, 5) &&
+
+        validFrequency(a, 5) &&
+
+        percent(h) >= 80 &&
+
+        percent(a) >= 80
+
+      );
+    });
+
     const markets = [
 
       ...(MARKETS[match.sport] || []),
 
-      ...teamMarkets
+      ...teamMarkets,
+
+      ...winnerMarkets
 
     ];
+    
     
 
     const candidates = [];
