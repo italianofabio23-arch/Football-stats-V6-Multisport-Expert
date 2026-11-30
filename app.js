@@ -449,6 +449,7 @@ function selectDays(days) {
 }
 
 
+
 async function scanMatches() {
 
   const button = byId("searchButton");
@@ -468,56 +469,120 @@ async function scanMatches() {
       }
     }
 
-    const now = new Date();
+    const selectedSports =
+      state.sport === "all"
+        ? Object.keys(SPORTS)
+        : [state.sport];
 
-    const date =
-      now.getFullYear() + "-" +
-      String(now.getMonth() + 1)
-        .padStart(2, "0") + "-" +
-      String(now.getDate())
-        .padStart(2, "0");
+    const selectedDays = state.days;
+
+    const dates = [];
+
+    for (let i = 0; i < selectedDays; i++) {
+
+      const day = new Date();
+
+      day.setDate(day.getDate() + i);
+
+      const date =
+        day.getFullYear() + "-" +
+        String(day.getMonth() + 1)
+          .padStart(2, "0") + "-" +
+        String(day.getDate())
+          .padStart(2, "0");
+
+      dates.push(date);
+    }
+
+    let downloaded = [];
 
     const report = [];
 
-    for (const sport of Object.keys(SPORTS)) {
+    let completed = 0;
 
-      setText(
-        "searchStatus",
-        "Test API " + SPORTS[sport] + "..."
-      );
+    let successful = 0;
 
-      try {
+    const total =
+      selectedSports.length * dates.length;
 
-        const data =
-          await API_CLIENT.getGames(
-            sport,
-            date
+    for (const sport of selectedSports) {
+
+      let sportCount = 0;
+
+      for (const date of dates) {
+
+        completed++;
+
+        setText(
+          "searchStatus",
+          "Scansione " +
+          SPORTS[sport] +
+          " • " + date +
+          " • " + completed +
+          "/" + total
+        );
+
+        try {
+
+          const data =
+            await API_CLIENT.getGames(
+              sport,
+              date
+            );
+
+          if (!Array.isArray(data.games)) {
+
+            throw new Error(
+              "Dati API non validi"
+            );
+          }
+
+          const normalized =
+            SPORTS_DATA.normalizeGames(
+              sport,
+              data.games
+            );
+
+          downloaded.push(
+            ...normalized
           );
 
-        if (!Array.isArray(data.games)) {
+          sportCount += normalized.length;
 
-          throw new Error(
-            "Risposta non valida"
+          successful++;
+
+        } catch (error) {
+
+          report.push(
+            SPORTS[sport] +
+            " " + date +
+            ": " + error.message
           );
         }
+      }
 
-        report.push(
-          SPORTS[sport] + ": " +
-          data.games.length +
-          " partite ricevute"
+      report.push(
+        SPORTS[sport] +
+        ": " + sportCount +
+        " partite acquisite"
+      );
+    }
+
+    if (successful > 0) {
+
+      const merged =
+        SPORTS_DATA.mergeMatches(
+          state.matches,
+          downloaded
         );
 
-        console.info(
-          "V6 TEST", sport,
-          data.games.length,
-          data.source
-        );
+      const saved =
+        await saveMatches(merged);
 
-      } catch (error) {
+      if (!saved) {
 
-        report.push(
-          SPORTS[sport] + ": " +
-          error.message
+        throw new Error(
+          "Salvataggio non riuscito"
         );
       }
     }
@@ -535,26 +600,35 @@ async function scanMatches() {
     } catch (error) {
 
       console.warn(
-        "Contatore API:", error
+        "API Guardian:", error
       );
     }
 
     setText(
       "searchStatus",
-      report.join(" | ")
+      successful > 0
+        ? "Scansione terminata • " +
+          downloaded.length +
+          " partite acquisite • " +
+          successful + "/" + total +
+          " ricerche riuscite"
+        : "Scansione non riuscita. " +
+          "Memoria precedente conservata."
     );
 
     alert(
-      "V6 MULTISPORT - TEST API\n\n" +
-      "Data: " + date + "\n\n" +
-      report.join("\n")
+      "V6 MULTISPORT EXPERT\n\n" +
+      report.join("\n") +
+      "\n\nArchivio: " +
+      state.matches.length +
+      " partite memorizzate"
     );
 
   } catch (error) {
 
     setText(
       "searchStatus",
-      error.message
+      "Errore: " + error.message
     );
 
   } finally {
@@ -562,6 +636,7 @@ async function scanMatches() {
     button.disabled = false;
   }
 }
+
 
 
 function bindEvents() {
