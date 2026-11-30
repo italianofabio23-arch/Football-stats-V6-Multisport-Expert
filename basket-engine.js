@@ -198,7 +198,8 @@ const BASKET_ENGINE = (() => {
 
         won: own.total > opponent.total
           ? 1 : 0,
-
+        lost: own.total < opponent.total
+          ? 1 : 0,
         q1: fourQuarters ? ownQ[0] : null,
         q2: fourQuarters ? ownQ[1] : null,
         q3: fourQuarters ? ownQ[2] : null,
