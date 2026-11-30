@@ -1751,7 +1751,7 @@ async function openAntiFalse() {
 }
 
 
-
+async function runBasketAnalysis() {
   const button = byId("aiAnalysis");
   const search = byId("searchButton");
 
