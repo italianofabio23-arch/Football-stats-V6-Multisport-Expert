@@ -325,6 +325,142 @@ const server = http.createServer(
         });
       }
 
+      if (url.pathname === "/api/history") {
+
+        const sport = "basketball";
+
+        const league =
+          url.searchParams.get("league");
+
+        const season =
+          url.searchParams.get("season");
+
+        if (
+          !league ||
+          !/^\d{1,8}$/.test(league) ||
+          !season ||
+          !/^\d{4}(-\d{4})?$/.test(season)
+        ) {
+          return sendJSON(res, 400, {
+            error: "Campionato o stagione non validi"
+          });
+        }
+
+        if (!API_KEY) {
+          return sendJSON(res, 503, {
+            error: "API non configurata"
+          });
+        }
+
+        const key =
+          "history_" + sport +
+          "_" + league + "_" + season;
+
+        const cached = readCache(key);
+
+        if (cached) {
+
+          return sendJSON(res, 200, {
+            source: "cache",
+            games: cached.data,
+            savedAt: cached.savedAt,
+            quota: guardian.getStatus(sport)
+          });
+        }
+
+        const target = new URL(
+          HOSTS[sport] + "/games"
+        );
+
+        target.searchParams.set(
+          "league", league
+        );
+
+        target.searchParams.set(
+          "season", season
+        );
+
+        const response =
+          await guardian.guardedRequest(
+            sport,
+            () => fetch(target, {
+              headers: {
+                "x-apisports-key": API_KEY
+              },
+              signal:
+                AbortSignal.timeout(20000)
+            })
+          );
+
+        if (!response.ok) {
+
+          return sendJSON(res, 503, {
+            error: "Errore storico API",
+            status: response.status
+          });
+        }
+
+        const data = await response.json();
+
+        if (
+          data.errors &&
+          Object.keys(data.errors).length
+        ) {
+
+          console.warn(
+            "HISTORY ERROR:",
+            sport,
+            Object.keys(data.errors)
+          );
+
+          return sendJSON(res, 422, {
+            error:
+              "Storico non disponibile " +
+              "per questa stagione o piano"
+          });
+        }
+
+        if (!Array.isArray(data.response)) {
+
+          return sendJSON(res, 503, {
+            error: "Risposta storica non valida"
+          });
+        }
+
+        const games = data.response.filter(
+          game => {
+
+            const status =
+              game.status?.short;
+
+            const time =
+              Date.parse(game.date);
+
+            return (
+              ["FT", "AOT"].includes(status) &&
+              Number.isFinite(time) &&
+              time < Date.now() &&
+              Number.isFinite(
+                game.scores?.home?.total
+              ) &&
+              Number.isFinite(
+                game.scores?.away?.total
+              )
+            );
+          }
+        );
+
+        writeCache(key, games);
+
+        return sendJSON(res, 200, {
+          source: "api",
+          games,
+          savedAt: Date.now(),
+          quota: guardian.getStatus(sport)
+        });
+      }
+
+      
       return sendJSON(res, 404, {
         error: "Endpoint non trovato"
       });
