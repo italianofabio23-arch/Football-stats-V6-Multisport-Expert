@@ -12,6 +12,132 @@
   
 <link rel="stylesheet" href="style.css?v=75">
 
+<script>
+(function () {
+
+  var messages = [];
+
+  function report(message) {
+
+    messages.push(message);
+
+    var panel =
+      document.getElementById("debugV6");
+
+    if (panel) {
+      panel.textContent =
+        messages.join("\n");
+    }
+  }
+
+  window.addEventListener(
+    "error",
+    function (event) {
+
+      if (event.target &&
+          event.target.tagName === "SCRIPT") {
+
+        report(
+          "FILE NON CARICATO: " +
+          event.target.src
+        );
+
+      } else {
+
+        report(
+          "ERRORE JS: " +
+          event.message +
+          " | Riga: " +
+          event.lineno
+        );
+      }
+    },
+    true
+  );
+
+  window.addEventListener(
+    "unhandledrejection",
+    function (event) {
+
+      report(
+        "ERRORE AVVIO: " +
+        String(event.reason)
+      );
+    }
+  );
+
+  document.addEventListener(
+    "DOMContentLoaded",
+    function () {
+
+      var panel =
+        document.createElement("pre");
+
+      panel.id = "debugV6";
+
+      panel.style.cssText =
+        "background:#101820;" +
+        "color:#29df94;" +
+        "padding:15px;" +
+        "font-size:12px;" +
+        "white-space:pre-wrap;" +
+        "overflow-wrap:anywhere;" +
+        "border:2px solid #29df94;";
+
+      document.body.insertBefore(
+        panel,
+        document.body.firstChild
+      );
+
+      report("V6 DEBUG SYSTEM 76");
+
+      report(
+        "APP: " +
+        typeof initApp
+      );
+
+      report(
+        "SMART CACHE: " +
+        typeof SMART_CACHE
+      );
+
+      report(
+        "ANOMALY: " +
+        typeof ANOMALY_DETECTOR
+      );
+
+      report(
+        "ANTI-FALSE: " +
+        typeof ANTI_FALSE
+      );
+
+      document.addEventListener(
+        "click",
+        function (event) {
+
+          var button =
+            event.target.closest("button");
+
+          if (button) {
+
+            report(
+              "CLICK: " +
+              (
+                button.id ||
+                button.textContent.trim()
+              )
+            );
+          }
+        },
+        true
+      );
+    }
+  );
+
+})();
+</script>
+
+  
 <script src="bankroll.js?v=75" defer></script>
 <script src="cache.js?v=75" defer></script>
 <script src="api-client.js?v=75" defer></script>
