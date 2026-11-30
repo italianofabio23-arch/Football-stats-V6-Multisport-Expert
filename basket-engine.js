@@ -121,8 +121,76 @@ const BASKET_ENGINE = (() => {
         ? game.scores.away
         : game.scores.home;
 
+    
+      const keys = [
+        "quarter_1",
+        "quarter_2",
+        "quarter_3",
+        "quarter_4"
+      ];
+
+      const ownQ = keys.map(k => own[k]);
+      const oppQ = keys.map(k => opponent[k]);
+
+      function consistent(score, quarters) {
+
+        if (!quarters.every(validScore)) {
+          return false;
+        }
+
+        const overtime = score.over_time == null
+          ? 0
+          : score.over_time;
+
+        if (!validScore(overtime)) {
+          return false;
+        }
+
+        if (
+          game.status?.short === "AOT" &&
+          overtime === 0
+        ) {
+          return false;
+        }
+
+        return quarters.reduce(
+          (a, b) => a + b, 0
+        ) + overtime === score.total;
+      }
+
+      const totals = keys.map(
+        (_, i) => sumScores(
+          ownQ[i],
+          oppQ[i]
+        )
+      );
+
+      const complete =
+        consistent(own, ownQ) &&
+        consistent(opponent, oppQ);
+
+      const twoHalfPattern =
+        complete &&
+        totals[0] === 0 &&
+        totals[2] === 0 &&
+        totals[1] > 0 &&
+        totals[3] > 0;
+
+      const ncaa =
+        String(game.league?.id) === "116" &&
+        String(game.league?.name)
+          .toUpperCase() === "NCAA";
+
+      const twoHalves =
+        ncaa && twoHalfPattern;
+
+      const fourQuarters =
+        complete &&
+        totals.every(v => v > 0);
+
       return {
         scored: own.total,
+
         conceded: opponent.total,
 
         total:
@@ -131,45 +199,36 @@ const BASKET_ENGINE = (() => {
         won: own.total > opponent.total
           ? 1 : 0,
 
-        q1: own.quarter_1,
-        q2: own.quarter_2,
-        q3: own.quarter_3,
-        q4: own.quarter_4,
+        q1: fourQuarters ? ownQ[0] : null,
+        q2: fourQuarters ? ownQ[1] : null,
+        q3: fourQuarters ? ownQ[2] : null,
+        q4: fourQuarters ? ownQ[3] : null,
 
-        totalQ1: sumScores(
-          own.quarter_1,
-          opponent.quarter_1
-        ),
+        totalQ1:
+          fourQuarters ? totals[0] : null,
 
-        totalQ2: sumScores(
-          own.quarter_2,
-          opponent.quarter_2
-        ),
+        totalQ2:
+          fourQuarters ? totals[1] : null,
 
-        totalQ3: sumScores(
-          own.quarter_3,
-          opponent.quarter_3
-        ),
+        totalQ3:
+          fourQuarters ? totals[2] : null,
 
-        totalQ4: sumScores(
-          own.quarter_4,
-          opponent.quarter_4
-        ),
+        totalQ4:
+          fourQuarters ? totals[3] : null,
 
-        firstHalf: sumScores(
-          own.quarter_1,
-          own.quarter_2,
-          opponent.quarter_1,
-          opponent.quarter_2
-        ),
+        firstHalf: twoHalves
+          ? totals[1]
+          : fourQuarters
+            ? totals[0] + totals[1]
+            : null,
 
-        secondHalf: sumScores(
-          own.quarter_3,
-          own.quarter_4,
-          opponent.quarter_3,
-          opponent.quarter_4
-        )
+        secondHalf: twoHalves
+          ? totals[3]
+          : fourQuarters
+            ? totals[2] + totals[3]
+            : null
       };
+      
     });
   }
 
