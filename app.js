@@ -442,10 +442,14 @@ function renderMatches() {
     );
 
     card.appendChild(teams);
- const currentAnalysis =
+ 
+    const currentAnalysis =
       match.basketAnalysis ||
       match.hockeyAnalysis ||
       match.baseballAnalysis;
+
+    const candidates =
+      ANOMALY_DETECTOR.detect(match);
 
     const outcomeBox =
       document.createElement("div");
@@ -455,39 +459,104 @@ function renderMatches() {
     addText(
       outcomeBox,
       "div",
-      "ESITO ANALISI",
+      "ANOMALY DETECTOR",
       "outcome-title"
     );
 
-    addText(
-      outcomeBox,
-      "div",
-      !currentAnalysis
-        ? "IN ATTESA"
-        : !currentAnalysis.sufficientData
-          ? "NO BET"
-          : "DA VALIDARE",
-      "outcome-value"
-    );
+    if (candidates.length) {
 
-    addText(
-      outcomeBox,
-      "div",
-      !currentAnalysis
-        
-        ? "Analisi statistica non ancora disponibile."
-        : !currentAnalysis.sufficientData
-          ? "Storico disponibile: " +
-            (currentAnalysis.home?.last20?.sample || 0) +
-            " casa / " +
-            (currentAnalysis.away?.last20?.sample || 0) +
-            " ospite. Campione insufficiente."
-          : "Statistiche disponibili. Modello predittivo da validare.",
-      
-      "outcome-note"
-    );
+      addText(
+        outcomeBox,
+        "div",
+        "TENDENZE RILEVATE",
+        "outcome-value"
+      ).style.color = "#29df94";
+
+      for (const candidate of candidates) {
+
+        const item =
+          document.createElement("div");
+
+        item.style.cssText =
+          "margin-top:12px;" +
+          "padding:12px;" +
+          "background:#10251f;" +
+          "border:1px solid #29df9455;" +
+          "border-radius:10px;";
+
+        addText(
+          item,
+          "strong",
+          candidate.market
+        ).style.color = "#29df94";
+
+        addText(
+          item,
+          "p",
+          "Frequenza storica minima: " +
+          candidate.historicalFrequency +
+          "%"
+        );
+
+        addText(
+          item,
+          "small",
+          "Casa: " +
+          candidate.homeHits + "/" +
+          candidate.homeSample +
+          " | Ospite: " +
+          candidate.awayHits + "/" +
+          candidate.awaySample
+        );
+
+        addText(
+          item,
+          "p",
+          "Ultime 5: " +
+          candidate.recentHome +
+          " / " +
+          candidate.recentAway
+        );
+
+        addText(
+          item,
+          "small",
+          "TENDENZA DA VALIDARE",
+          "warning"
+        );
+
+        outcomeBox.appendChild(item);
+      }
+
+    } else {
+
+      addText(
+        outcomeBox,
+        "div",
+        !currentAnalysis
+          ? "IN ATTESA"
+          : "NO BET",
+        "outcome-value"
+      );
+
+      addText(
+        outcomeBox,
+        "div",
+        !currentAnalysis
+          ? "Analisi non ancora eseguita."
+          : !currentAnalysis.sufficientData
+            ? "Storico disponibile: " +
+              (currentAnalysis.home?.last20?.sample || 0) +
+              " casa / " +
+              (currentAnalysis.away?.last20?.sample || 0) +
+              " ospite. Campione insufficiente."
+            : "Nessuna tendenza supera i filtri.",
+        "outcome-note"
+      );
+    }
 
     card.appendChild(outcomeBox);
+    
     
     if (
       match.sport === "basketball" &&
