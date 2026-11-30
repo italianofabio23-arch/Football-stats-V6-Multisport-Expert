@@ -635,3 +635,57 @@ footer strong {
   font-size: 13px;
   font-weight: 800;
 }
+
+.anti-false-panel {
+  margin: 18px 0;
+  padding: 16px;
+  background: #0b1420;
+  border: 1px solid #29df9470;
+  border-radius: 15px;
+}
+
+.anti-false-panel h2 {
+  color: #29df94;
+  font-size: 19px;
+  margin-bottom: 15px;
+}
+
+.af-score {
+  color: #29df94;
+  font-size: 42px;
+  font-weight: 900;
+  text-align: center;
+  padding: 15px;
+}
+
+.af-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.af-item {
+  padding: 12px;
+  background: #111d2b;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.af-item strong {
+  display: block;
+  font-size: 24px;
+  margin-top: 6px;
+}
+
+.af-item small {
+  color: #a9b9cf;
+  font-size: 12px;
+}
+
+.af-market {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #283142;
+  border-radius: 10px;
+  font-size: 13px;
+}
