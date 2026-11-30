@@ -815,7 +815,226 @@ function renderMatches() {
 
       card.appendChild(panel);
 
+    
+    } else if (
+      match.sport === "baseball" &&
+      match.baseballAnalysis
+    ) {
+
+      const analysis =
+        match.baseballAnalysis;
+
+      const home = analysis.home.last20;
+      const away = analysis.away.last20;
+
+      const panel =
+        document.createElement("div");
+
+      panel.style.cssText =
+        "background:#090e16;" +
+        "padding:12px;" +
+        "border-radius:10px;" +
+        "border:1px solid #ff394c55;" +
+        "margin:10px 0;";
+
+      addText(
+        panel,
+        "strong",
+        "BASEBALL ENGINE 1.0"
+      ).style.color = "#ff394c";
+
+      addText(
+        panel,
+        "p",
+        "Campione storico: " +
+        home.sample + " casa / " +
+        away.sample + " ospite"
+      );
+
+      function format(value) {
+
+        return Number.isFinite(value)
+          ? value.toFixed(1)
+          : "—";
+      }
+
+      function statRow(label, h, a) {
+
+        const row =
+          document.createElement("div");
+
+        row.style.cssText =
+          "display:grid;" +
+          "grid-template-columns:1fr 2fr 1fr;" +
+          "text-align:center;" +
+          "align-items:center;" +
+          "gap:5px;" +
+          "padding:10px 0;" +
+          "font-size:12px;" +
+          "border-bottom:1px solid #283142;";
+
+        addText(
+          row,
+          "strong",
+          format(h)
+        ).style.color = "#ff394c";
+
+        addText(
+          row,
+          "span",
+          label
+        );
+
+        addText(
+          row,
+          "strong",
+          format(a)
+        ).style.color = "#ff394c";
+
+        panel.appendChild(row);
+      }
+
+      statRow(
+        "Runs segnati",
+        home.runsFor,
+        away.runsFor
+      );
+
+      statRow(
+        "Runs subiti",
+        home.runsAgainst,
+        away.runsAgainst
+      );
+
+      statRow(
+        "Runs totali",
+        home.totalRuns,
+        away.totalRuns
+      );
+
+      statRow(
+        "Over 6.5 (%)",
+        home.over65?.percentage,
+        away.over65?.percentage
+      );
+
+      statRow(
+        "Over 7.5 (%)",
+        home.over75?.percentage,
+        away.over75?.percentage
+      );
+
+      statRow(
+        "Over 8.5 (%)",
+        home.over85?.percentage,
+        away.over85?.percentage
+      );
+
+      statRow(
+        "Over 9.5 (%)",
+        home.over95?.percentage,
+        away.over95?.percentage
+      );
+
+      statRow(
+        "Squadra Over 2.5 (%)",
+        home.teamOver25?.percentage,
+        away.teamOver25?.percentage
+      );
+
+      statRow(
+        "Squadra Over 3.5 (%)",
+        home.teamOver35?.percentage,
+        away.teamOver35?.percentage
+      );
+
+      statRow(
+        "Run 1° inning (%)",
+        home.firstInningRun?.percentage,
+        away.firstInningRun?.percentage
+      );
+
+      statRow(
+        "Zero run 1° inning (%)",
+        home.firstInningNoRun?.percentage,
+        away.firstInningNoRun?.percentage
+      );
+
+      statRow(
+        "Runs primi 5 inning",
+        home.firstFiveAverage,
+        away.firstFiveAverage
+      );
+
+      statRow(
+        "Vittorie storiche (%)",
+        home.winRate?.percentage,
+        away.winRate?.percentage
+      );
+
+      for (let i = 1; i <= 9; i++) {
+
+        statRow(
+          "Runs " + i + "° inning",
+          home.innings?.[i],
+          away.innings?.[i]
+        );
+      }
+
+      addText(
+        panel,
+        "p",
+        "Campione 1° inning: " +
+        home.firstInningSample +
+        " / " +
+        away.firstInningSample
+      );
+
+      addText(
+        panel,
+        "p",
+        "Campione primi 5 inning: " +
+        home.firstFiveSample +
+        " / " +
+        away.firstFiveSample
+      );
+
+      addText(
+        panel,
+        "p",
+        "Scontri diretti: " +
+        (analysis.h2h?.sample || 0)
+      );
+
+      addText(
+        panel,
+        "strong",
+        analysis.sufficientData
+          ? "CAMPIONE MINIMO RAGGIUNTO"
+          : "DATI STORICI INSUFFICIENTI",
+        analysis.sufficientData
+          ? "positive"
+          : "warning"
+      );
+
+      addText(
+        panel,
+        "p",
+        "ESITO: NON ANCORA VALIDATO",
+        "warning"
+      );
+
+      addText(
+        panel,
+        "small",
+        "Medie e frequenze storiche. " +
+        "Non sono probabilita future."
+      );
+
+      card.appendChild(panel);
+
     } else if (match.anomaly) {
+      
          
 
       addText(
