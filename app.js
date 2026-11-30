@@ -1452,6 +1452,103 @@ async function runBasketAnalysis() {
     );
 
     
+    const baseballHistory =
+      archives.baseball?.games || [];
+
+    const baseballResults = new Map();
+
+    let baseballAnalyzed = 0;
+    let baseballSufficient = 0;
+
+    const baseballMatches =
+      availableMatches().filter(match =>
+        match.sport === "baseball" &&
+        match.status === "scheduled" &&
+        match.leagueId &&
+        match.season
+      );
+
+    for (const match of baseballMatches) {
+
+      const games = baseballHistory.filter(
+        game =>
+
+          String(game.league?.id) ===
+          String(match.leagueId) &&
+
+          String(
+            game.league?.season ||
+            game.season
+          ) === String(match.season)
+      );
+
+      try {
+
+        const analysis =
+          BASEBALL_ENGINE.analyze(
+            match,
+            games
+          );
+
+        if (!analysis) continue;
+
+        baseballResults.set(
+          match.id,
+          analysis
+        );
+
+        if (
+          analysis.home.last20.sample ||
+          analysis.away.last20.sample
+        ) {
+          baseballAnalyzed++;
+        }
+
+        if (analysis.sufficientData) {
+          baseballSufficient++;
+        }
+
+      } catch (error) {
+
+        errors++;
+
+        console.warn(
+          "Baseball Engine:",
+          error.message
+        );
+      }
+    }
+
+    if (baseballResults.size) {
+
+      const updatedBaseball =
+        state.matches.map(match =>
+          baseballResults.has(match.id)
+            ? {
+                ...match,
+                baseballAnalysis:
+                  baseballResults.get(match.id)
+              }
+            : match
+        );
+
+      if (!(await saveMatches(updatedBaseball))) {
+
+        throw new Error(
+          "Salvataggio Baseball non riuscito"
+        );
+      }
+    }
+
+    report.push(
+      "BASEBALL ENGINE 1.0\n" +
+      "Partite analizzate: " +
+      baseballAnalyzed +
+      "\nDati sufficienti: " +
+      baseballSufficient
+    );
+
+    
     if (results.size) {
 
       const updated = state.matches.map(
