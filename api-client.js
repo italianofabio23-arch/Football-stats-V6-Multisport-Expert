@@ -183,13 +183,88 @@ const API_CLIENT = (() => {
     );
   }
 
+  
+  async function getBasketHistory(
+    league,
+    season
+  ) {
+
+    league = String(league);
+    season = String(season);
+
+    if (
+      !/^\d{1,8}$/.test(league) ||
+      !/^\d{4}(-\d{4})?$/.test(season)
+    ) {
+      throw new Error(
+        "Campionato o stagione non validi"
+      );
+    }
+
+    const key =
+      "basket_history_" +
+      league + "_" + season;
+
+    let cached = null;
+
+    try {
+
+      cached = await SMART_CACHE.load(key);
+
+    } catch {}
+
+    if (
+      cached &&
+      Array.isArray(cached.data?.games) &&
+      Date.now() - cached.updatedAt <
+        12 * 60 * 60 * 1000
+    ) {
+
+      return {
+        ...cached.data,
+        source: "local-cache"
+      };
+    }
+
+    const params = new URLSearchParams({
+      league,
+      season
+    });
+
+    const data = await request(
+      "/api/history?" + params.toString()
+    );
+
+    if (!Array.isArray(data.games)) {
+
+      throw new Error(
+        "Storico Basket non valido"
+      );
+    }
+
+    try {
+
+      await SMART_CACHE.save(key, data);
+
+    } catch (error) {
+
+      console.warn(
+        "Storico non salvato:", error
+      );
+    }
+
+    return data;
+  }
+
   return Object.freeze({
     setToken,
     hasToken,
     clearToken,
     getStatus,
-    getGames
+    getGames,
+    getBasketHistory
   });
+        
 
 })();
   
