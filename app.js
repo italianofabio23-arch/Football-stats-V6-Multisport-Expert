@@ -788,8 +788,13 @@ function bindEvents() {
     connectApi
   );
 
+  
+  byId("aiAnalysis").addEventListener(
+    "click",
+    runBasketAnalysis
+  );
+
   const tools = {
-    aiAnalysis: "Analisi IA",
     antiFalse: "Anti-False 2.0",
     valueBet: "Value Bet",
     betGuide: "Guida giocate",
@@ -812,6 +817,198 @@ function bindEvents() {
     }
   );
 }
+
+async function runBasketAnalysis() {
+
+  const button = byId("aiAnalysis");
+  const search = byId("searchButton");
+
+  if (button.disabled || search.disabled) {
+    return;
+  }
+
+  button.disabled = true;
+  search.disabled = true;
+
+  try {
+
+    const matches = availableMatches()
+      .filter(match =>
+        match.sport === "basketball" &&
+        match.status === "scheduled" &&
+        match.leagueId &&
+        match.season
+      );
+
+    if (!matches.length) {
+      alert("Nessuna partita Basket disponibile.");
+      return;
+    }
+
+    if (!API_CLIENT.hasToken()) {
+
+      await connectApi();
+
+      if (!API_CLIENT.hasToken()) return;
+    }
+
+    const groups = new Map();
+
+    for (const match of matches) {
+
+      const previous = match.basketAnalysis;
+
+      if (
+        previous?.analyzedAt &&
+        Date.now() -
+        Date.parse(previous.analyzedAt) <
+        12 * 60 * 60 * 1000
+      ) continue;
+
+      const key =
+        match.leagueId + "_" + match.season;
+
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+
+      groups.get(key).push(match);
+    }
+
+    const results = new Map();
+
+    let analyzed = 0;
+    let sufficient = 0;
+    let errors = 0;
+    let processed = 0;
+
+    const report = [];
+
+    for (const group of groups.values()) {
+
+      if (processed >= 3) break;
+
+      processed++;
+
+      const first = group[0];
+
+      setText(
+        "searchStatus",
+        "Analisi Basket " + processed +
+        "/3 • " + first.league
+      );
+
+      try {
+
+        const data =
+          await API_CLIENT.getBasketHistory(
+            first.leagueId,
+            first.season
+          );
+
+        for (const match of group) {
+
+          const analysis =
+            BASKET_ENGINE.analyze(
+              match,
+              data.games
+            );
+
+          if (!analysis) continue;
+
+          analyzed++;
+
+          if (analysis.sufficientData) {
+            sufficient++;
+          }
+
+          results.set(
+            match.id,
+            analysis
+          );
+        }
+
+        report.push(
+          first.league + ": " +
+          data.games.length +
+          " incontri storici"
+        );
+
+      } catch (error) {
+
+        errors++;
+
+        report.push(
+          first.league + ": " +
+          error.message
+        );
+      }
+    }
+
+    if (results.size) {
+
+      const updated = state.matches.map(
+        match => results.has(match.id)
+          ? {
+              ...match,
+              basketAnalysis:
+                results.get(match.id)
+            }
+          : match
+      );
+
+      state.sport = "basketball";
+      state.topOnly = false;
+
+      saveSettings();
+
+      if (!(await saveMatches(updated))) {
+        throw new Error(
+          "Salvataggio non riuscito"
+        );
+      }
+    }
+
+    try {
+
+      const status =
+        await API_CLIENT.getStatus();
+
+      if (Array.isArray(status.sports)) {
+        renderApiStatus(status.sports);
+      }
+
+    } catch {}
+
+    setText(
+      "searchStatus",
+      "Basket Engine: " +
+      analyzed + " analizzate • " +
+      sufficient + " dati sufficienti"
+    );
+
+    alert(
+      "BASKET ENGINE 1.0\n\n" +
+      "Partite analizzate: " + analyzed +
+      "\nDati sufficienti: " + sufficient +
+      "\nErrori: " + errors +
+      "\n\n" + report.join("\n")
+    );
+
+  } catch (error) {
+
+    setText(
+      "searchStatus",
+      "Errore Basket: " + error.message
+    );
+
+  } finally {
+
+    button.disabled = false;
+    search.disabled = false;
+  }
+}
+
 
 async function connectApi() {
 
