@@ -184,76 +184,175 @@ const API_CLIENT = (() => {
   }
 
   
+  
+  async function getBasketArchive(days = 7) {
+
+    days = Math.min(
+      7,
+      Math.max(1, Math.floor(Number(days) || 7))
+    );
+
+    const archive = new Map();
+    const report = [];
+
+    let requests = 0;
+    let cachedDays = 0;
+    let errors = 0;
+
+    for (let i = 1; i <= days; i++) {
+
+      const day = new Date();
+
+      day.setUTCDate(
+        day.getUTCDate() - i
+      );
+
+      const date =
+        day.toISOString().slice(0, 10);
+
+      const key =
+        "basket_daily_history_" + date;
+
+      let cached = null;
+      let games = null;
+
+      try {
+
+        cached = await SMART_CACHE.load(key);
+
+      } catch {}
+
+      if (
+        Array.isArray(cached?.data?.games)
+      ) {
+
+        const maxAge = i <= 2
+          ? 6 * 3600000
+          : 7 * 86400000;
+
+        if (
+          Date.now() - cached.updatedAt <
+          maxAge
+        ) {
+
+          games = cached.data.games;
+          cachedDays++;
+        }
+      }
+
+      if (games === null) {
+
+        try {
+
+          requests++;
+
+          const data = await getGames(
+            "basketball",
+            date
+          );
+
+          if (!Array.isArray(data.games)) {
+
+            throw new Error(
+              "Risposta storica non valida"
+            );
+          }
+
+          games = data.games.filter(game =>
+
+            game.id != null &&
+
+            ["FT", "AOT"].includes(
+              game.status?.short
+            ) &&
+
+            Number.isFinite(
+              game.scores?.home?.total
+            ) &&
+
+            Number.isFinite(
+              game.scores?.away?.total
+            )
+          );
+
+          try {
+
+            await SMART_CACHE.save(
+              key,
+              { date, games }
+            );
+
+          } catch (error) {
+
+            console.warn(
+              "Archivio non salvato",
+              date
+            );
+          }
+
+        } catch (error) {
+
+          errors++;
+
+          report.push(
+            date + ": " + error.message
+          );
+
+          games = cached?.data?.games || [];
+        }
+      }
+
+      for (const game of games) {
+
+        archive.set(
+          String(game.id),
+          game
+        );
+      }
+    }
+
+    return {
+      games: [...archive.values()],
+      requests,
+      cachedDays,
+      errors,
+      report
+    };
+  }
+
+  let archivePromise = null;
+  let archiveTime = 0;
+
   async function getBasketHistory(
     league,
     season
   ) {
 
-    league = String(league);
-    season = String(season);
-
     if (
-      !/^\d{1,8}$/.test(league) ||
-      !/^\d{4}(-\d{4})?$/.test(season)
-    ) {
-      throw new Error(
-        "Campionato o stagione non validi"
-      );
-    }
-
-    const key =
-      "basket_history_" +
-      league + "_" + season;
-
-    let cached = null;
-
-    try {
-
-      cached = await SMART_CACHE.load(key);
-
-    } catch {}
-
-    if (
-      cached &&
-      Array.isArray(cached.data?.games) &&
-      Date.now() - cached.updatedAt <
-        12 * 60 * 60 * 1000
+      !archivePromise ||
+      Date.now() - archiveTime > 300000
     ) {
 
-      return {
-        ...cached.data,
-        source: "local-cache"
-      };
+      archiveTime = Date.now();
+
+      archivePromise =
+        getBasketArchive(7);
     }
 
-    const params = new URLSearchParams({
-      league,
-      season
-    });
+    const data = await archivePromise;
 
-    const data = await request(
-      "/api/history?" + params.toString()
-    );
+    return {
+      ...data,
 
-    if (!Array.isArray(data.games)) {
+      games: data.games.filter(game =>
 
-      throw new Error(
-        "Storico Basket non valido"
-      );
-    }
+        String(game.league?.id) ===
+        String(league) &&
 
-    try {
-
-      await SMART_CACHE.save(key, data);
-
-    } catch (error) {
-
-      console.warn(
-        "Storico non salvato:", error
-      );
-    }
-
-    return data;
+        String(game.league?.season) ===
+        String(season)
+      )
+    };
   }
 
   return Object.freeze({
@@ -262,8 +361,10 @@ const API_CLIENT = (() => {
     clearToken,
     getStatus,
     getGames,
-    getBasketHistory
+    getBasketHistory,
+    getBasketArchive
   });
+    
         
 
 })();
