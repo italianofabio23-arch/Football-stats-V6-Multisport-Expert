@@ -1,0 +1,369 @@
+
+"use strict";
+
+const ANOMALY_DETECTOR = (() => {
+
+  const CONFIG = Object.freeze({
+
+    minSample: 10,
+    minFrequency: 80,
+    minRecentSample: 5,
+    minRecentHits: 4
+
+  });
+
+  function validFrequency(data, minimum) {
+
+    return Boolean(
+
+      data &&
+
+      Number.isInteger(data.sample) &&
+
+      Number.isInteger(data.hits) &&
+
+      data.sample >= minimum &&
+
+      data.hits >= 0 &&
+
+      data.hits <= data.sample
+
+    );
+  }
+
+  function percent(data) {
+
+    return Number(
+      (data.hits / data.sample * 100)
+        .toFixed(1)
+    );
+  }
+
+  function evaluateMarket(
+    analysis,
+    market
+  ) {
+
+    const home = analysis.home;
+    const away = analysis.away;
+
+    const h20 =
+      home.last20?.[market.key];
+
+    const a20 =
+      away.last20?.[market.key];
+
+    const h5 =
+      home.last5?.[market.key];
+
+    const a5 =
+      away.last5?.[market.key];
+
+    if (
+
+      !validFrequency(
+        h20,
+        CONFIG.minSample
+      ) ||
+
+      !validFrequency(
+        a20,
+        CONFIG.minSample
+      ) ||
+
+      !validFrequency(
+        h5,
+        CONFIG.minRecentSample
+      ) ||
+
+      !validFrequency(
+        a5,
+        CONFIG.minRecentSample
+      )
+
+    ) return null;
+
+    if (
+
+      percent(h20) <
+        CONFIG.minFrequency ||
+
+      percent(a20) <
+        CONFIG.minFrequency ||
+
+      h5.hits <
+        CONFIG.minRecentHits ||
+
+      a5.hits <
+        CONFIG.minRecentHits
+
+    ) return null;
+
+    const historicalFrequency =
+      Math.min(
+        percent(h20),
+        percent(a20)
+      );
+
+    return {
+
+      market: market.label,
+
+      key: market.key,
+
+      sport: analysis.sport,
+
+      group: market.group,
+
+      historicalFrequency,
+
+      homeFrequency: percent(h20),
+
+      awayFrequency: percent(a20),
+
+      homeSample: h20.sample,
+
+      awaySample: a20.sample,
+
+      homeHits: h20.hits,
+
+      awayHits: a20.hits,
+
+      recentHome:
+        h5.hits + "/" + h5.sample,
+
+      recentAway:
+        a5.hits + "/" + a5.sample,
+
+      status: "historical_candidate",
+
+      reliability: "unvalidated",
+
+      probability: null,
+
+      validated: false,
+
+      reason:
+
+        "Tendenza storica concordante. " +
+
+        "Richiede validazione predittiva."
+
+    };
+  }
+
+  const MARKETS = {
+
+    basketball: [
+
+      {
+        key: "morePointsSecondHalf",
+        label: "2T piu punti del 1T",
+        group: "halves"
+      }
+
+    ],
+
+    hockey: [
+
+      {
+        key: "over45",
+        label: "Over 4.5 gol regolamentari",
+        group: "totalGoals"
+      },
+
+      {
+        key: "over55",
+        label: "Over 5.5 gol regolamentari",
+        group: "totalGoals"
+      },
+
+      {
+        key: "over65",
+        label: "Over 6.5 gol regolamentari",
+        group: "totalGoals"
+      },
+
+      {
+        key: "under45",
+        label: "Under 4.5 gol regolamentari",
+        group: "totalGoals"
+      },
+
+      {
+        key: "under55",
+        label: "Under 5.5 gol regolamentari",
+        group: "totalGoals"
+      },
+
+      {
+        key: "under65",
+        label: "Under 6.5 gol regolamentari",
+        group: "totalGoals"
+      },
+
+      {
+        key: "thirdHighest",
+        label: "3 periodo con piu gol",
+        group: "periods"
+      }
+
+    ],
+
+    baseball: [
+
+      {
+        key: "over65",
+        label: "Over 6.5 runs",
+        group: "totalRuns"
+      },
+
+      {
+        key: "over75",
+        label: "Over 7.5 runs",
+        group: "totalRuns"
+      },
+
+      {
+        key: "over85",
+        label: "Over 8.5 runs",
+        group: "totalRuns"
+      },
+
+      {
+        key: "over95",
+        label: "Over 9.5 runs",
+        group: "totalRuns"
+      },
+
+      {
+        key: "under75",
+        label: "Under 7.5 runs",
+        group: "totalRuns"
+      },
+
+      {
+        key: "under85",
+        label: "Under 8.5 runs",
+        group: "totalRuns"
+      },
+
+      {
+        key: "firstInningRun",
+        label: "Run nel primo inning",
+        group: "firstInning"
+      },
+
+      {
+        key: "firstInningNoRun",
+        label: "Nessun run nel primo inning",
+        group: "firstInning"
+      },
+
+      {
+        key: "firstFiveOver35",
+        label: "Over 3.5 runs primi 5 inning",
+        group: "firstFive"
+      },
+
+      {
+        key: "firstFiveOver45",
+        label: "Over 4.5 runs primi 5 inning",
+        group: "firstFive"
+      }
+
+    ]
+
+  };
+
+  function detect(match) {
+
+    if (!match) return [];
+
+    const analysis = {
+
+      basketball: match.basketAnalysis,
+
+      hockey: match.hockeyAnalysis,
+
+      baseball: match.baseballAnalysis
+
+    }[match.sport];
+
+    if (
+
+      !analysis?.sufficientData ||
+
+      !analysis.home ||
+
+      !analysis.away ||
+
+      analysis.matchId !== match.id
+
+    ) return [];
+
+    const markets =
+      MARKETS[match.sport] || [];
+
+    const candidates = [];
+
+    for (const market of markets) {
+
+      const result =
+        evaluateMarket(
+          analysis,
+          market
+        );
+
+      if (result) {
+
+        candidates.push(result);
+      }
+    }
+
+    candidates.sort((a, b) =>
+
+      b.historicalFrequency -
+        a.historicalFrequency ||
+
+      Math.min(
+        b.homeSample,
+        b.awaySample
+      ) -
+
+      Math.min(
+        a.homeSample,
+        a.awaySample
+      )
+
+    );
+
+    const selected = [];
+
+    const usedGroups = new Set();
+
+    for (const candidate of candidates) {
+
+      if (
+        usedGroups.has(candidate.group)
+      ) continue;
+
+      selected.push(candidate);
+
+      usedGroups.add(candidate.group);
+    }
+
+    return selected;
+  }
+
+  return Object.freeze({
+
+    detect,
+
+    evaluateMarket,
+
+    CONFIG
+
+  });
+
+})();
