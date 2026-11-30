@@ -186,12 +186,32 @@ const API_CLIENT = (() => {
   
   
   
-  async function getBasketArchive(days = 60) {
+  
+  async function getSportArchive(
+    sport,
+    days = 60
+  ) {
+
+    if (!SPORTS.includes(sport)) {
+      throw new Error("Sport non valido");
+    }
 
     days = Math.min(
       60,
       Math.max(1, Math.floor(Number(days) || 60))
     );
+
+    const finished = {
+      basketball: ["FT", "AOT"],
+      hockey: ["FT", "AOT", "AP"],
+      baseball: ["FT"]
+    };
+
+    const prefixes = {
+      basketball: "basket_daily_history_",
+      hockey: "hockey_daily_history_",
+      baseball: "baseball_daily_history_"
+    };
 
     const archive = new Map();
     const report = [];
@@ -214,7 +234,7 @@ const API_CLIENT = (() => {
         day.toISOString().slice(0, 10);
 
       const key =
-        "basket_daily_history_" + date;
+        prefixes[sport] + date;
 
       let cached = null;
       let games = null;
@@ -237,7 +257,7 @@ const API_CLIENT = (() => {
           requests++;
 
           const data = await getGames(
-            "basketball",
+            sport,
             date
           );
 
@@ -248,32 +268,49 @@ const API_CLIENT = (() => {
             );
           }
 
-          games = data.games.filter(game =>
+          games = data.games.filter(game => {
 
-            game.id != null &&
+            if (
+              game?.id == null ||
+              game.teams?.home?.id == null ||
+              game.teams?.away?.id == null ||
+              !finished[sport].includes(
+                game.status?.short
+              )
+            ) {
+              return false;
+            }
 
-            ["FT", "AOT"].includes(
-              game.status?.short
-            ) &&
+            if (sport === "basketball") {
 
-            Number.isFinite(
-              game.scores?.home?.total
-            ) &&
+              return Number.isFinite(
+                game.scores?.home?.total
+              ) && Number.isFinite(
+                game.scores?.away?.total
+              );
+            }
 
-            Number.isFinite(
-              game.scores?.away?.total
-            )
-          );
+            return true;
+          });
 
-          await SMART_CACHE.save(
-            key,
-            { date, games }
-          );
+          try {
+
+            await SMART_CACHE.save(
+              key,
+              { date, games }
+            );
+
+          } catch {
+
+            report.push(
+              "Archivio non salvato: " + date
+            );
+          }
 
           report.push(
             date + ": " +
             games.length +
-            " risultati archiviati"
+            " risultati ricevuti"
           );
 
         } catch (error) {
@@ -307,6 +344,7 @@ const API_CLIENT = (() => {
     );
 
     return {
+      sport,
       games: [...archive.values()],
       requests,
       cachedDays,
@@ -314,33 +352,26 @@ const API_CLIENT = (() => {
       missingDays,
       report
     };
-      }
-  
+  }
 
-  let archivePromise = null;
-  let archiveTime = 0;
+  async function getBasketArchive(days = 60) {
+
+    return getSportArchive(
+      "basketball",
+      days
+    );
+  }
 
   async function getBasketHistory(
     league,
     season
   ) {
 
-    if (
-      !archivePromise ||
-      Date.now() - archiveTime > 300000
-    ) {
-
-      archiveTime = Date.now();
-
-      archivePromise =
-        getBasketArchive(7);
-    }
-
-    const data = await archivePromise;
+    const data =
+      await getBasketArchive(60);
 
     return {
       ...data,
-
       games: data.games.filter(game =>
 
         String(game.league?.id) ===
@@ -352,6 +383,22 @@ const API_CLIENT = (() => {
     };
   }
 
+  async function getAllArchives(days = 60) {
+
+    const archives = {};
+
+    for (const sport of SPORTS) {
+
+      archives[sport] =
+        await getSportArchive(
+          sport,
+          days
+        );
+    }
+
+    return archives;
+  }
+
   return Object.freeze({
     setToken,
     hasToken,
@@ -359,8 +406,11 @@ const API_CLIENT = (() => {
     getStatus,
     getGames,
     getBasketHistory,
-    getBasketArchive
+    getBasketArchive,
+    getSportArchive,
+    getAllArchives
   });
+  
     
         
 
