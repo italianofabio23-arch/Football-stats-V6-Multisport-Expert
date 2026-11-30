@@ -294,7 +294,10 @@ const BASKET_ENGINE = (() => {
         values("won"),
         value => value === 1
       ),
-
+      lossRate: frequency(
+        values("lost"),
+        v => v === 1
+      ),
       firstHalf: average(
         values("firstHalf")
       ),
