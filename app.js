@@ -1156,6 +1156,103 @@ async function runBasketAnalysis() {
       }
     }
 
+    const hockeyHistory =
+      archives.hockey?.games || [];
+
+    const hockeyResults = new Map();
+
+    let hockeyAnalyzed = 0;
+    let hockeySufficient = 0;
+
+    const hockeyMatches =
+      availableMatches().filter(match =>
+        match.sport === "hockey" &&
+        match.status === "scheduled" &&
+        match.leagueId &&
+        match.season
+      );
+
+    for (const match of hockeyMatches) {
+
+      const games = hockeyHistory.filter(
+        game =>
+
+          String(game.league?.id) ===
+          String(match.leagueId) &&
+
+          String(
+            game.league?.season ||
+            game.season
+          ) === String(match.season)
+      );
+
+      try {
+
+        const analysis =
+          HOCKEY_ENGINE.analyze(
+            match,
+            games
+          );
+
+        if (!analysis) continue;
+
+        hockeyResults.set(
+          match.id,
+          analysis
+        );
+
+        if (
+          analysis.home.last20.sample ||
+          analysis.away.last20.sample
+        ) {
+          hockeyAnalyzed++;
+        }
+
+        if (analysis.sufficientData) {
+          hockeySufficient++;
+        }
+
+      } catch (error) {
+
+        errors++;
+
+        console.warn(
+          "Hockey Engine:",
+          error.message
+        );
+      }
+    }
+
+    if (hockeyResults.size) {
+
+      const updatedHockey =
+        state.matches.map(match =>
+          hockeyResults.has(match.id)
+            ? {
+                ...match,
+                hockeyAnalysis:
+                  hockeyResults.get(match.id)
+              }
+            : match
+        );
+
+      if (!(await saveMatches(updatedHockey))) {
+
+        throw new Error(
+          "Salvataggio Hockey non riuscito"
+        );
+      }
+    }
+
+    report.push(
+      "HOCKEY ENGINE 1.0\n" +
+      "Partite analizzate: " +
+      hockeyAnalyzed +
+      "\nDati sufficienti: " +
+      hockeySufficient
+    );
+
+    
     if (results.size) {
 
       const updated = state.matches.map(
