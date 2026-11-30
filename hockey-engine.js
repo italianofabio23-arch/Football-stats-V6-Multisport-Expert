@@ -284,7 +284,10 @@ const HOCKEY_ENGINE = (() => {
         values("won"),
         v => v === 1
       ),
-
+      lossRate: frequency(
+        values("lost"),
+        v => v === 1
+      ),
       over45: frequency(
         totals,
         v => v >= 5
