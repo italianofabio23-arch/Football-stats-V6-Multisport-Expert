@@ -43,15 +43,13 @@ const savedSettings = readStorage(
 ) || {};
 
 const state = {
-  sport: SPORTS[savedSettings.sport]
-    ? savedSettings.sport
-    : "all",
+  sport: "all",
 
   days: [1, 2, 4].includes(savedSettings.days)
     ? savedSettings.days
     : 1,
 
-  topOnly: savedSettings.topOnly === true,
+  topOnly: false,
 
   matches: readStorage(
     STORAGE.matches, []
@@ -286,6 +284,25 @@ function addText(parent, tag, text, css) {
 }
 
 
+function appendStats(card, panel) {
+
+  const details =
+    document.createElement("details");
+
+  details.className = "stats-details";
+
+  addText(
+    details,
+    "summary",
+    "📊 MOSTRA STATISTICHE"
+  );
+
+  details.appendChild(panel);
+
+  card.appendChild(details);
+}
+
+    
 function renderMatches() {
 
   const container = byId("resultsContainer");
@@ -425,7 +442,46 @@ function renderMatches() {
     );
 
     card.appendChild(teams);
+ const currentAnalysis =
+      match.basketAnalysis ||
+      match.hockeyAnalysis ||
+      match.baseballAnalysis;
 
+    const outcomeBox =
+      document.createElement("div");
+
+    outcomeBox.className = "outcome-box";
+
+    addText(
+      outcomeBox,
+      "div",
+      "ESITO ANALISI",
+      "outcome-title"
+    );
+
+    addText(
+      outcomeBox,
+      "div",
+      !currentAnalysis
+        ? "IN ATTESA"
+        : !currentAnalysis.sufficientData
+          ? "NO BET"
+          : "DA VALIDARE",
+      "outcome-value"
+    );
+
+    addText(
+      outcomeBox,
+      "div",
+      !currentAnalysis
+        ? "Analisi statistica non ancora disponibile."
+        : !currentAnalysis.sufficientData
+          ? "Campione storico insufficiente."
+          : "Statistiche disponibili. Modello predittivo da validare.",
+      "outcome-note"
+    );
+
+    card.appendChild(outcomeBox);
     
     if (
       match.sport === "basketball" &&
@@ -615,7 +671,7 @@ function renderMatches() {
         "Non sono probabilita future."
       );
 
-      card.appendChild(panel);
+      appendStats(card, panel);
 
     
     } else if (
@@ -813,7 +869,7 @@ function renderMatches() {
         "Frequenze storiche, non pronostici."
       );
 
-      card.appendChild(panel);
+      appendStats(card, panel);
 
     
     } else if (
@@ -1031,7 +1087,7 @@ function renderMatches() {
         "Non sono probabilita future."
       );
 
-      card.appendChild(panel);
+      appendStats(card, panel);
 
     } else if (match.anomaly) {
       
@@ -1312,13 +1368,16 @@ async function scanMatches() {
           "Memoria precedente conservata."
     );
 
-    alert(
+    
+    setText(
+      "analysisReport",
       "V6 MULTISPORT EXPERT\n\n" +
       report.join("\n") +
       "\n\nArchivio: " +
       state.matches.length +
       " partite memorizzate"
     );
+    
 
   } catch (error) {
 
@@ -1810,16 +1869,19 @@ async function runBasketAnalysis() {
       errors + " errori"
     );
 
-    alert(
+
+    setText(
+      "analysisReport",
       "V6 SMART HISTORY 4.0\n\n" +
       report.join("\n") +
-      "\nBASKET ENGINE 2.0\n" +
+      "\n\nBASKET ENGINE 2.0\n" +
       "Partite analizzate: " + analyzed +
       "\nDati sufficienti: " + sufficient +
       "\nRichieste di aggiornamento: " +
       requests +
       "\nErrori: " + errors
     );
+    
 
   } catch (error) {
 
@@ -1829,7 +1891,7 @@ async function runBasketAnalysis() {
       error.message
     );
 
-    alert(error.message);
+    setText("analysisReport", error.message);
 
   } finally {
 
