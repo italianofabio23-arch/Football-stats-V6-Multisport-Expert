@@ -1546,12 +1546,20 @@ function bindEvents() {
     openAntiFalse
   );
 
+  
+  byId("historyButton").addEventListener(
+    "click",
+    openBacktest
+  );
+
   const tools = {
-    
+
     valueBet: "Value Bet",
-    betGuide: "Guida giocate",
-    historyButton: "Storico"
+
+    betGuide: "Guida giocate"
+
   };
+  
 
   Object.entries(tools).forEach(
     ([id, name]) => {
@@ -1747,6 +1755,275 @@ async function openAntiFalse() {
       behavior: "smooth",
       block: "start"
     });
+  }
+}
+
+
+async function openBacktest() {
+
+  const panel =
+    byId("backtestPanel");
+
+  const content =
+    byId("backtestContent");
+
+  const button =
+    byId("historyButton");
+
+  if (button.disabled) return;
+
+  if (!panel.hidden) {
+
+    panel.hidden = true;
+    return;
+  }
+
+  panel.hidden = false;
+  button.disabled = true;
+
+  content.textContent =
+    "Backtesting in corso...";
+
+  panel.scrollIntoView({
+
+    behavior: "smooth",
+
+    block: "start"
+
+  });
+
+  try {
+
+    if (autoHistoryTask) {
+
+      await autoHistoryTask;
+    }
+
+    const archives =
+      await API_CLIENT.getAllArchives(
+        60,
+        false
+      );
+
+    const result =
+      await BACKTESTING_ENGINE.run(
+        archives
+      );
+
+    const stats = result.summary;
+
+    content.replaceChildren();
+
+    addText(
+
+      content,
+
+      "div",
+
+      stats.hitRate === null
+        ? "—"
+        : stats.hitRate + "%",
+
+      "af-score"
+
+    );
+
+    addText(
+      content,
+      "p",
+      "Frequenza dei riscontri retrospettivi"
+    );
+
+    const grid =
+      document.createElement("div");
+
+    grid.className = "af-grid";
+
+    const items = [
+
+      [
+        "Tendenze rilevate",
+        stats.registered
+      ],
+
+      [
+        "Verificate",
+        stats.settled
+      ],
+
+      [
+        "Confermate",
+        stats.hits
+      ],
+
+      [
+        "Non confermate",
+        stats.misses
+      ],
+
+      [
+        "Non verificabili",
+        stats.unverified
+      ],
+
+      [
+        "Richieste API",
+        0
+      ]
+
+    ];
+
+    for (const [label, value] of items) {
+
+      const item =
+        document.createElement("div");
+
+      item.className = "af-item";
+
+      addText(item, "small", label);
+
+      addText(
+        item,
+        "strong",
+        String(value)
+      );
+
+      grid.appendChild(item);
+    }
+
+    content.appendChild(grid);
+
+    addText(
+      content,
+      "h3",
+      "ANALISI PER SPORT"
+    );
+
+    for (
+      const [sport, data] of
+        Object.entries(result.sports)
+    ) {
+
+      const item =
+        document.createElement("div");
+
+      item.className = "af-market";
+
+      addText(
+        item,
+        "strong",
+        SPORTS[sport]
+      );
+
+      addText(
+        item,
+        "p",
+        "Partite storiche: " +
+        data.historicalGames
+      );
+
+      addText(
+        item,
+        "p",
+        "Partite testate: " +
+        data.tested
+      );
+
+      addText(
+        item,
+        "p",
+        "Dati sufficienti: " +
+        data.sufficient
+      );
+
+      addText(
+        item,
+        "p",
+        "Tendenze: " +
+        data.candidates
+      );
+
+      addText(
+        item,
+        "small",
+        "Errori: " + data.errors
+      );
+
+      content.appendChild(item);
+    }
+
+    addText(
+      content,
+      "h3",
+      "RISCONTRI PER MERCATO"
+    );
+
+    for (
+      const market of
+        Object.values(stats.markets)
+    ) {
+
+      const item =
+        document.createElement("div");
+
+      item.className = "af-market";
+
+      addText(
+        item,
+        "strong",
+        SPORTS[market.sport] +
+        " - " + market.market
+      );
+
+      addText(
+        item,
+        "p",
+        market.hits + "/" +
+        market.sample +
+        " confermate"
+      );
+
+      addText(
+        item,
+        "strong",
+        market.hitRate + "%"
+      );
+
+      content.appendChild(item);
+    }
+
+    addText(
+
+      content,
+
+      "p",
+
+      stats.settled < 30
+
+        ? "CAMPIONE INSUFFICIENTE"
+
+        : "RISCONTRI RETROSPETTIVI DA VALIDARE",
+
+      "warning"
+
+    );
+
+    addText(
+      content,
+      "small",
+      "Simulazione storica. " +
+      "Non rappresenta una probabilita futura."
+    );
+
+  } catch (error) {
+
+    content.textContent =
+      "Errore Backtesting: " +
+      error.message;
+
+  } finally {
+
+    button.disabled = false;
   }
 }
 
