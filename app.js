@@ -1540,8 +1540,14 @@ function bindEvents() {
     runBasketAnalysis
   );
 
+  
+  byId("antiFalse").addEventListener(
+    "click",
+    openAntiFalse
+  );
+
   const tools = {
-    antiFalse: "Anti-False 2.0",
+    
     valueBet: "Value Bet",
     betGuide: "Guida giocate",
     historyButton: "Storico"
@@ -1565,7 +1571,186 @@ function bindEvents() {
 }
 
 
-async function runBasketAnalysis() {
+
+async function renderAntiFalse() {
+
+  const content =
+    byId("antiFalseContent");
+
+  content.replaceChildren();
+
+  try {
+
+    const stats =
+      await ANTI_FALSE.getStats();
+
+    addText(
+      content,
+      "div",
+      stats.hitRate === null
+        ? "—"
+        : stats.hitRate + "%",
+      "af-score"
+    );
+
+    addText(
+      content,
+      "p",
+      "Frequenza dei riscontri osservati"
+    );
+
+    const grid =
+      document.createElement("div");
+
+    grid.className = "af-grid";
+
+    const items = [
+
+      [
+        "Registrate",
+        stats.registered,
+        "#ffffff"
+      ],
+
+      [
+        "In attesa",
+        stats.pending,
+        "#ffb347"
+      ],
+
+      [
+        "Confermate",
+        stats.hits,
+        "#29df94"
+      ],
+
+      [
+        "Non confermate",
+        stats.misses,
+        "#ff394c"
+      ],
+
+      [
+        "Non verificabili",
+        stats.unverified,
+        "#ffb347"
+      ],
+
+      [
+        "Escluse",
+        stats.excluded,
+        "#a9b9cf"
+      ]
+
+    ];
+
+    for (const [label, value, color] of items) {
+
+      const item =
+        document.createElement("div");
+
+      item.className = "af-item";
+
+      addText(item, "small", label);
+
+      addText(
+        item,
+        "strong",
+        String(value)
+      ).style.color = color;
+
+      grid.appendChild(item);
+    }
+
+    content.appendChild(grid);
+
+    addText(
+      content,
+      "h3",
+      "RISCONTRI PER MERCATO"
+    );
+
+    for (
+      const market of
+        Object.values(stats.markets)
+    ) {
+
+      const item =
+        document.createElement("div");
+
+      item.className = "af-market";
+
+      addText(
+        item,
+        "strong",
+        SPORTS[market.sport] +
+        " - " + market.market
+      );
+
+      addText(
+        item,
+        "p",
+        market.hits + "/" +
+        market.sample +
+        " confermate"
+      );
+
+      addText(
+        item,
+        "strong",
+        market.hitRate + "%"
+      );
+
+      content.appendChild(item);
+    }
+
+    addText(
+      content,
+      "p",
+      stats.settled < 30
+        ? "CAMPIONE DI VERIFICA INSUFFICIENTE"
+        : "RISCONTRI DISPONIBILI - DA VALIDARE",
+      "warning"
+    );
+
+    addText(
+      content,
+      "small",
+      "Le frequenze osservate non sono " +
+      "probabilita di vincita futura."
+    );
+
+  } catch (error) {
+
+    addText(
+      content,
+      "p",
+      "Errore registro: " +
+      error.message,
+      "warning"
+    );
+  }
+}
+
+async function openAntiFalse() {
+
+  const panel =
+    byId("antiFalsePanel");
+
+  panel.hidden = !panel.hidden;
+
+  if (!panel.hidden) {
+
+    await renderAntiFalse();
+
+    panel.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+}
+
+
 
   const button = byId("aiAnalysis");
   const search = byId("searchButton");
