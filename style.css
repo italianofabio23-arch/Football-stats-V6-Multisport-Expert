@@ -532,3 +532,106 @@ footer strong {
     transition: none;
   }
 }
+
+.multisport-hint {
+  margin: 8px 0 14px;
+  color: #b6c4d8;
+  font-size: 13px;
+  text-align: center;
+}
+
+.all-sports {
+  grid-column: 1 / -1;
+  --sport-color: #29df94;
+  --sport-glow: #29df9430;
+  min-height: 55px !important;
+  padding: 14px !important;
+  font-size: 16px;
+  font-weight: 900;
+  color: #29df94;
+}
+
+.sport-card {
+  min-height: 110px;
+  padding: 12px 4px;
+}
+
+.sport-card h2 {
+  font-size: 12px;
+  margin: 8px 0;
+}
+
+.sport-icon {
+  font-size: 34px;
+}
+
+.sport-card.active {
+  border: 2px solid #29df94;
+  outline: 1px solid #29df94;
+  background: #15362c;
+}
+
+.sport-card.active::after {
+  content: "✓";
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  color: #29df94;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.outcome-box {
+  margin: 10px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #0a111c;
+  border: 1px solid #ff910055;
+}
+
+.outcome-title {
+  color: #9cacc2;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.outcome-value {
+  color: #ffb347;
+  font-size: 21px;
+  font-weight: 900;
+  margin: 6px 0;
+}
+
+.outcome-note {
+  color: #c5d0df;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#analysisReport {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 14px;
+  border: 1px solid #29df9455;
+  background: #0a111c;
+  border-radius: 12px;
+  color: #c5d0df;
+}
+
+#analysisReport:empty {
+  display: none;
+}
+
+.stats-details summary {
+  cursor: pointer;
+  padding: 12px;
+  margin-top: 8px;
+  background: #131e2e;
+  color: #00c8ff;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+}
