@@ -285,12 +285,29 @@ function addText(parent, tag, text, css) {
   return element;
 }
 
+
 function renderMatches() {
+
   const container = byId("resultsContainer");
 
   container.replaceChildren();
 
-  const matches = filteredMatches();
+  const heading = document.querySelector(
+    ".results-panel .section-header h2"
+  );
+
+  if (heading) {
+    heading.textContent = state.topOnly
+      ? "ANOMALIE TOP"
+      : "PARTITE MEMORIZZATE";
+  }
+
+  const matches = state.topOnly
+    ? filteredMatches()
+    : availableMatches().filter(match =>
+        state.sport === "all" ||
+        match.sport === state.sport
+      );
 
   setText("resultsCount", matches.length);
 
@@ -299,89 +316,157 @@ function renderMatches() {
     addText(
       container,
       "p",
-      "Nessuna anomalia salvata disponibile."
+      state.topOnly
+        ? "Nessuna anomalia TOP verificata."
+        : "Nessuna partita futura disponibile."
     );
 
     return;
   }
 
+  const colors = {
+    basketball: "#ff9100",
+    hockey: "#00c8ff",
+    baseball: "#ff394c"
+  };
+
+  const icons = {
+    basketball: "🏀",
+    hockey: "🏒",
+    baseball: "⚾"
+  };
+
+  function createTeam(name, logo) {
+
+    const team = document.createElement("div");
+
+    team.style.cssText =
+      "flex:1;min-width:0;text-align:center;";
+
+    try {
+
+      const url = new URL(logo);
+
+      if (
+        url.protocol === "https:" &&
+        url.hostname.endsWith(".api-sports.io")
+      ) {
+
+        const img = document.createElement("img");
+
+        img.src = url.href;
+        img.alt = "";
+        img.loading = "lazy";
+
+        img.style.cssText =
+          "width:45px;height:45px;" +
+          "object-fit:contain;margin-bottom:8px;";
+
+        img.onerror = () => img.remove();
+
+        team.appendChild(img);
+      }
+
+    } catch {}
+
+    const title = addText(
+      team,
+      "strong",
+      name || "Squadra"
+    );
+
+    title.style.cssText =
+      "display:block;font-size:13px;" +
+      "overflow-wrap:anywhere;";
+
+    return team;
+  }
+
   matches.forEach(match => {
 
-    const card =
-      document.createElement("article");
+    const card = document.createElement("article");
 
     card.className = "match-card";
 
+    card.style.borderLeftColor =
+      colors[match.sport];
+
     addText(
       card,
       "small",
-      SPORTS[match.sport].toUpperCase()
-      + " • " + (match.league || ""),
-      "warning"
-    );
-
-    addText(
-      card,
-      "h3",
-      (match.home || "Casa")
-      + " vs "
-      + (match.away || "Ospite")
-    );
+      icons[match.sport] + " " +
+      SPORTS[match.sport].toUpperCase() +
+      " • " + (match.league || "")
+    ).style.color = colors[match.sport];
 
     addText(
       card,
       "p",
-      new Date(match.date)
-        .toLocaleString("it-IT")
-    );
-
-    addText(
-      card,
-      "strong",
-      match.anomaly
-    );
-
-    const probability = match.probability;
-
-    if (
-      typeof probability === "number" &&
-      Number.isFinite(probability) &&
-      probability >= 0 &&
-      probability <= 100
-    ) {
-
-      addText(
-        card,
-        "h2",
-        probability.toFixed(1) + "%"
-      );
-    }
-
-    const reliability = {
-      high: "ALTA",
-      medium: "MEDIA",
-      low: "BASSA"
-    };
-
-    addText(
-      card,
-      "p",
-      "Affidabilità: " +
-      (
-        reliability[match.reliability]
-        || "Non verificata"
+      new Date(match.date).toLocaleString(
+        "it-IT",
+        { timeZone: "Europe/Rome" }
       )
     );
 
+    const teams = document.createElement("div");
+
+    teams.style.cssText =
+      "display:flex;align-items:center;" +
+      "gap:10px;padding:15px 0;";
+
+    teams.appendChild(
+      createTeam(match.home, match.homeLogo)
+    );
+
+    addText(teams, "strong", "VS", "warning");
+
+    teams.appendChild(
+      createTeam(match.away, match.awayLogo)
+    );
+
+    card.appendChild(teams);
+
+    if (match.anomaly) {
+
+      addText(
+        card,
+        "strong",
+        match.anomaly,
+        "positive"
+      );
+
+      if (
+        Number.isFinite(match.probability) &&
+        match.probability >= 0 &&
+        match.probability <= 100
+      ) {
+        addText(
+          card,
+          "h2",
+          match.probability.toFixed(1) + "%"
+        );
+      }
+
+    } else {
+
+      addText(
+        card,
+        "p",
+        "ANALISI IN ATTESA",
+        "warning"
+      );
+    }
+
     addText(
       card,
       "small",
-      "Dati memorizzati • Non in tempo reale"
+      "Dati memorizzati • Smart Cache"
     );
 
     container.appendChild(card);
   });
-}
+      }
+
 
 function updateCacheStatus() {
 
