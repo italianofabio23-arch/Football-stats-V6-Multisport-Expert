@@ -1775,7 +1775,9 @@ async function runBasketAnalysis() {
       "searchStatus",
       "Aggiornamento archivi Multisport..."
     );
-
+    if (autoHistoryTask) {
+      await autoHistoryTask;
+    }
     const archives =
       await API_CLIENT.getAllArchives(60);
 
@@ -2374,6 +2376,95 @@ function renderApiStatus(sports) {
   );
 }
 
+
+
+let autoHistoryTask = null;
+
+async function collectAutoHistory() {
+
+  if (!API_CLIENT.hasToken()) {
+
+    setText(
+      "autoHistoryStatus",
+      "AUTO HISTORY: collega prima le API"
+    );
+
+    return;
+  }
+
+  setText(
+    "autoHistoryStatus",
+    "AUTO HISTORY: controllo archivio..."
+  );
+
+  try {
+
+    const archives =
+      await API_CLIENT.getAllArchives(1);
+
+    let total = 0;
+    let requests = 0;
+    let problems = 0;
+
+    const report = [];
+
+    for (const sport of Object.keys(SPORTS)) {
+
+      const archive = archives[sport];
+
+      if (!archive) {
+        problems++;
+        continue;
+      }
+
+      total += archive.games.length;
+
+      requests += archive.requests || 0;
+
+      if (
+
+        archive.errors ||
+
+        archive.missingDays ||
+
+        (archive.report || []).some(
+          item => item.startsWith(
+            "Archivio non salvato"
+          )
+        )
+
+      ) {
+        problems++;
+      }
+
+      report.push(
+        SPORTS[sport] + ": " +
+        archive.games.length
+      );
+    }
+
+    setText(
+      "autoHistoryStatus",
+
+      (problems
+        ? "AUTO HISTORY: aggiornamento parziale"
+        : "AUTO HISTORY 5.0 ATTIVA") +
+
+      " | " + report.join(" | ") +
+
+      " | Totale ieri: " + total +
+
+      " | Richieste: " + requests
+    );
+
+  } catch (error) {
+
+    setText(
+      "autoHistoryStatus",
+      "AUTO HISTORY: " + error.message
+    );
+  }
+}
 
 
 async function initApp() {
