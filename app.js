@@ -1011,6 +1011,7 @@ function bindEvents() {
   );
 }
 
+
 async function runBasketAnalysis() {
 
   const button = byId("aiAnalysis");
@@ -1025,19 +1026,6 @@ async function runBasketAnalysis() {
 
   try {
 
-    const matches = availableMatches()
-      .filter(match =>
-        match.sport === "basketball" &&
-        match.status === "scheduled" &&
-        match.leagueId &&
-        match.season
-      );
-
-    if (!matches.length) {
-      alert("Nessuna partita Basket disponibile.");
-      return;
-    }
-
     if (!API_CLIENT.hasToken()) {
 
       await connectApi();
@@ -1045,51 +1033,55 @@ async function runBasketAnalysis() {
       if (!API_CLIENT.hasToken()) return;
     }
 
-    
-    const results = new Map();
+    setText(
+      "searchStatus",
+      "Aggiornamento archivi Multisport..."
+    );
 
-    let analyzed = 0;
-    let sufficient = 0;
-    let errors = 0;
+    const archives =
+      await API_CLIENT.getAllArchives(60);
 
     const report = [];
 
-    setText(
-      "searchStatus",
-      "Recupero archivio Basket..."
-    );
+    let errors = 0;
+    let requests = 0;
 
-    const archive =
-      await API_CLIENT.getBasketArchive(60);
+    for (const sport of Object.keys(SPORTS)) {
 
-    errors = archive.errors || 0;
+      const archive = archives[sport];
 
-    report.push(
-      "Archivio: " +
-      archive.games.length +
-      " partite concluse"
-    );
+      if (!archive) continue;
 
-    report.push(
-      "Giorni recuperati dalla memoria: " +
-      archive.cachedDays
-    );
+      errors += archive.errors || 0;
+      requests += archive.requests || 0;
 
-    report.push(
-      ...(archive.report || [])
-    );
-
-    if (!archive.games.length) {
-
-      throw new Error(
-        "Archivio storico vuoto. " +
-        report.join(" | ")
+      report.push(
+        SPORTS[sport] + ": " +
+        archive.games.length +
+        " risultati storici"
       );
+
+      report.push(
+        "Giorni in memoria: " +
+        archive.cachedDays
+      );
+
+      report.push(
+        ...(archive.report || [])
+      );
+
+      report.push("");
     }
+
+    const basket =
+      archives.basketball;
+
+    const history =
+      basket?.games || [];
 
     const groups = new Map();
 
-    for (const game of archive.games) {
+    for (const game of history) {
 
       const key =
         game.league?.id + "_" +
@@ -1102,30 +1094,44 @@ async function runBasketAnalysis() {
       groups.get(key).push(game);
     }
 
-    for (const match of matches) {
-
-      setText(
-        "searchStatus",
-        "Analisi Basket: " +
-        match.home + " - " + match.away
+    const matches = availableMatches()
+      .filter(match =>
+        match.sport === "basketball" &&
+        match.status === "scheduled" &&
+        match.leagueId &&
+        match.season
       );
+
+    const results = new Map();
+
+    let analyzed = 0;
+    let sufficient = 0;
+
+    for (const match of matches) {
 
       const key =
         match.leagueId + "_" +
         match.season;
 
-      const history =
+      const games =
         groups.get(key) || [];
+
+      if (!games.length) continue;
 
       try {
 
         const analysis =
           BASKET_ENGINE.analyze(
             match,
-            history
+            games
           );
 
         if (!analysis) continue;
+
+        if (
+          !analysis.home.last20.sample &&
+          !analysis.away.last20.sample
+        ) continue;
 
         analyzed++;
 
@@ -1142,13 +1148,13 @@ async function runBasketAnalysis() {
 
         errors++;
 
-        report.push(
-          match.home + ": " +
+        console.warn(
+          "Analisi Basket:",
+          match.id,
           error.message
         );
       }
     }
-    
 
     if (results.size) {
 
@@ -1162,14 +1168,13 @@ async function runBasketAnalysis() {
           : match
       );
 
-      state.sport = "basketball";
       state.topOnly = false;
 
       saveSettings();
 
       if (!(await saveMatches(updated))) {
         throw new Error(
-          "Salvataggio non riuscito"
+          "Salvataggio analisi non riuscito"
         );
       }
     }
@@ -1187,32 +1192,40 @@ async function runBasketAnalysis() {
 
     setText(
       "searchStatus",
-      "Basket Engine: " +
+      "Archivi aggiornati • Basket: " +
       analyzed + " analizzate • " +
-      sufficient + " dati sufficienti"
+      sufficient + " dati sufficienti • " +
+      errors + " errori"
     );
 
     alert(
-      "BASKET ENGINE 1.0\n\n" +
+      "V6 SMART HISTORY 4.0\n\n" +
+      report.join("\n") +
+      "\nBASKET ENGINE 2.0\n" +
       "Partite analizzate: " + analyzed +
       "\nDati sufficienti: " + sufficient +
-      "\nErrori: " + errors +
-      "\n\n" + report.join("\n")
+      "\nRichieste di aggiornamento: " +
+      requests +
+      "\nErrori: " + errors
     );
 
   } catch (error) {
 
     setText(
       "searchStatus",
-      "Errore Basket: " + error.message
+      "Errore Multisport: " +
+      error.message
     );
+
+    alert(error.message);
 
   } finally {
 
     button.disabled = false;
     search.disabled = false;
   }
-}
+    }
+          
 
 
 async function connectApi() {
