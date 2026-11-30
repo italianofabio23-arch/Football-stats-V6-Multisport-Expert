@@ -255,6 +255,29 @@ const BASKET_ENGINE = (() => {
     return {
       sample: rows.length,
 
+      ...Object.fromEntries(
+        [70, 80, 90].flatMap(line => [
+
+          [
+            "scoredAtLeast" + line,
+            frequency(
+              values("scored"),
+              v => v >= line
+            )
+          ],
+
+          [
+            "concededAtLeast" + line,
+            frequency(
+              values("conceded"),
+              v => v >= line
+            )
+          ]
+
+        ])
+      ),
+
+      
       pointsFor: average(
         values("scored")
       ),
