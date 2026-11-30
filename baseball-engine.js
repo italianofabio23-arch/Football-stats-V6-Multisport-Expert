@@ -270,6 +270,29 @@ const BASEBALL_ENGINE = (() => {
         v => v <= 8
       ),
 
+      ...Object.fromEntries(
+        [3, 4, 5].flatMap(line => [
+
+          [
+            "scoredAtLeast" + line,
+            frequency(
+              values("scored"),
+              v => v >= line
+            )
+          ],
+
+          [
+            "concededAtLeast" + line,
+            frequency(
+              values("conceded"),
+              v => v >= line
+            )
+          ]
+
+        ])
+      ),
+
+      
       teamOver25: frequency(
         values("scored"),
         v => v >= 3
