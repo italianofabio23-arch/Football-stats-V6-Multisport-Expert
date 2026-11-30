@@ -185,23 +185,26 @@ const API_CLIENT = (() => {
 
   
   
-  async function getBasketArchive(days = 7) {
+  
+  async function getBasketArchive(days = 60) {
 
     days = Math.min(
-      7,
-      Math.max(1, Math.floor(Number(days) || 7))
+      60,
+      Math.max(1, Math.floor(Number(days) || 60))
     );
 
     const archive = new Map();
     const report = [];
+    const now = new Date();
 
     let requests = 0;
     let cachedDays = 0;
     let errors = 0;
+    let missingDays = 0;
 
     for (let i = 1; i <= days; i++) {
 
-      const day = new Date();
+      const day = new Date(now);
 
       day.setUTCDate(
         day.getUTCDate() - i
@@ -222,25 +225,12 @@ const API_CLIENT = (() => {
 
       } catch {}
 
-      if (
-        Array.isArray(cached?.data?.games)
-      ) {
+      if (Array.isArray(cached?.data?.games)) {
 
-        const maxAge = i <= 2
-          ? 6 * 3600000
-          : 7 * 86400000;
+        games = cached.data.games;
+        cachedDays++;
 
-        if (
-          Date.now() - cached.updatedAt <
-          maxAge
-        ) {
-
-          games = cached.data.games;
-          cachedDays++;
-        }
-      }
-
-      if (games === null) {
+      } else if (i === 1) {
 
         try {
 
@@ -275,20 +265,16 @@ const API_CLIENT = (() => {
             )
           );
 
-          try {
+          await SMART_CACHE.save(
+            key,
+            { date, games }
+          );
 
-            await SMART_CACHE.save(
-              key,
-              { date, games }
-            );
-
-          } catch (error) {
-
-            console.warn(
-              "Archivio non salvato",
-              date
-            );
-          }
+          report.push(
+            date + ": " +
+            games.length +
+            " risultati archiviati"
+          );
 
         } catch (error) {
 
@@ -297,9 +283,13 @@ const API_CLIENT = (() => {
           report.push(
             date + ": " + error.message
           );
-
-          games = cached?.data?.games || [];
         }
+      }
+
+      if (!Array.isArray(games)) {
+
+        missingDays++;
+        continue;
       }
 
       for (const game of games) {
@@ -311,14 +301,21 @@ const API_CLIENT = (() => {
       }
     }
 
+    report.push(
+      "Giorni non disponibili: " +
+      missingDays
+    );
+
     return {
       games: [...archive.values()],
       requests,
       cachedDays,
       errors,
+      missingDays,
       report
     };
-  }
+      }
+  
 
   let archivePromise = null;
   let archiveTime = 0;
