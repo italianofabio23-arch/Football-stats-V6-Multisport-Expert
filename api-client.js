@@ -189,7 +189,8 @@ const API_CLIENT = (() => {
   
   async function getSportArchive(
     sport,
-    days = 60
+        days = 60,
+    allowFetch = true
   ) {
 
     if (!SPORTS.includes(sport)) {
@@ -250,7 +251,7 @@ const API_CLIENT = (() => {
         games = cached.data.games;
         cachedDays++;
 
-      } else if (i === 1) {
+      } else if (i === 1 && allowFetch) {
 
         try {
 
@@ -383,7 +384,7 @@ const API_CLIENT = (() => {
     };
   }
 
-  async function getAllArchives(days = 60) {
+  async function getAllArchives(days = 60, allowFetch = true) {
 
     const archives = {};
 
@@ -391,8 +392,9 @@ const API_CLIENT = (() => {
 
       archives[sport] =
         await getSportArchive(
-          sport,
-          days
+                    sport,
+          days,
+          allowFetch
         );
     }
 
