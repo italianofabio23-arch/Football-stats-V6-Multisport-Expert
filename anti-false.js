@@ -442,7 +442,9 @@ const ANTI_FALSE = (() => {
 
     getStats,
 
-    summarize
+    getFrequency,
+
+summarize
 
   });
 
