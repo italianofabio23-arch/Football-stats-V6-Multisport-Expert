@@ -47,17 +47,25 @@ const ANOMALY_DETECTOR = (() => {
     const home = analysis.home;
     const away = analysis.away;
 
+    
+    const homeKey =
+      market.homeKey || market.key;
+
+    const awayKey =
+      market.awayKey || market.key;
+
     const h20 =
-      home.last20?.[market.key];
+      home.last20?.[homeKey];
 
     const a20 =
-      away.last20?.[market.key];
+      away.last20?.[awayKey];
 
     const h5 =
-      home.last5?.[market.key];
+      home.last5?.[homeKey];
 
     const a5 =
-      away.last5?.[market.key];
+      away.last5?.[awayKey];
+    
 
     if (
 
