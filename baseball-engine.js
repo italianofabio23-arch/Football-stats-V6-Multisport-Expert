@@ -239,7 +239,10 @@ const BASEBALL_ENGINE = (() => {
         values("won"),
         v => v === 1
       ),
-
+      lossRate: frequency(
+        values("lost"),
+        v => v === 1
+      ),
       over65: frequency(
         values("total"),
         v => v >= 7
