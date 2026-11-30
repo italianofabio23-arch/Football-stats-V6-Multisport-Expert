@@ -237,7 +237,7 @@ const HOCKEY_ENGINE = (() => {
         finalTotal: own + opponent,
 
         won: own > opponent ? 1 : 0,
-
+        lost: own < opponent ? 1 : 0,
         p1: totals[0],
         p2: totals[1],
         p3: totals[2],
