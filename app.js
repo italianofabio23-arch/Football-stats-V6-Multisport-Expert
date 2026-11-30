@@ -2428,7 +2428,7 @@ async function initApp() {
       " partite recuperate dalla memoria. " +
       "0 chiamate API."
     );
-
+    autoHistoryTask = collectAutoHistory();
   } catch (error) {
 
     console.warn(
