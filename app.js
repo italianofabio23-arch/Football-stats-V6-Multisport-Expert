@@ -1060,7 +1060,7 @@ async function runBasketAnalysis() {
     );
 
     const archive =
-      await API_CLIENT.getBasketArchive(7);
+      await API_CLIENT.getBasketArchive(60);
 
     errors = archive.errors || 0;
 
