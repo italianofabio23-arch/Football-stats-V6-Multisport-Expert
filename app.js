@@ -617,7 +617,206 @@ function renderMatches() {
 
       card.appendChild(panel);
 
+    
+    } else if (
+      match.sport === "hockey" &&
+      match.hockeyAnalysis
+    ) {
+
+      const analysis = match.hockeyAnalysis;
+
+      const home = analysis.home.last20;
+      const away = analysis.away.last20;
+
+      const panel =
+        document.createElement("div");
+
+      panel.style.cssText =
+        "background:#090e16;" +
+        "padding:12px;" +
+        "border-radius:10px;" +
+        "border:1px solid #00c8ff55;" +
+        "margin:10px 0;";
+
+      addText(
+        panel,
+        "strong",
+        "HOCKEY ENGINE 1.0"
+      ).style.color = "#00c8ff";
+
+      addText(
+        panel,
+        "p",
+        "Campione storico: " +
+        home.sample + " casa / " +
+        away.sample + " ospite"
+      );
+
+      function format(value) {
+
+        return Number.isFinite(value)
+          ? value.toFixed(1)
+          : "—";
+      }
+
+      function statRow(label, h, a) {
+
+        const row =
+          document.createElement("div");
+
+        row.style.cssText =
+          "display:grid;" +
+          "grid-template-columns:1fr 2fr 1fr;" +
+          "text-align:center;" +
+          "align-items:center;" +
+          "gap:5px;" +
+          "padding:10px 0;" +
+          "font-size:12px;" +
+          "border-bottom:1px solid #283142;";
+
+        addText(
+          row,
+          "strong",
+          format(h)
+        ).style.color = "#00c8ff";
+
+        addText(row, "span", label);
+
+        addText(
+          row,
+          "strong",
+          format(a)
+        ).style.color = "#00c8ff";
+
+        panel.appendChild(row);
+      }
+
+      statRow(
+        "Gol segnati",
+        home.goalsFor,
+        away.goalsFor
+      );
+
+      statRow(
+        "Gol subiti",
+        home.goalsAgainst,
+        away.goalsAgainst
+      );
+
+      statRow(
+        "Gol totali",
+        home.totalGoals,
+        away.totalGoals
+      );
+
+      statRow(
+        "Gol 1° periodo",
+        home.periods?.p1,
+        away.periods?.p1
+      );
+
+      statRow(
+        "Gol 2° periodo",
+        home.periods?.p2,
+        away.periods?.p2
+      );
+
+      statRow(
+        "Gol 3° periodo",
+        home.periods?.p3,
+        away.periods?.p3
+      );
+
+      statRow(
+        "Over 4.5 (%)",
+        home.over45?.percentage,
+        away.over45?.percentage
+      );
+
+      statRow(
+        "Over 5.5 (%)",
+        home.over55?.percentage,
+        away.over55?.percentage
+      );
+
+      statRow(
+        "Over 6.5 (%)",
+        home.over65?.percentage,
+        away.over65?.percentage
+      );
+
+      statRow(
+        "Squadra Over 1.5 (%)",
+        home.teamOver15?.percentage,
+        away.teamOver15?.percentage
+      );
+
+      statRow(
+        "Squadra Over 2.5 (%)",
+        home.teamOver25?.percentage,
+        away.teamOver25?.percentage
+      );
+
+      statRow(
+        "Vittorie storiche (%)",
+        home.winRate?.percentage,
+        away.winRate?.percentage
+      );
+
+      addText(
+        panel,
+        "p",
+        "Campione tempi regolamentari: " +
+        home.regulationSample +
+        " / " +
+        away.regulationSample
+      );
+
+      addText(
+        panel,
+        "p",
+        "Partite con periodi completi: " +
+        home.completePeriodSample +
+        " / " +
+        away.completePeriodSample
+      );
+
+      addText(
+        panel,
+        "p",
+        "Scontri diretti: " +
+        (analysis.h2h?.sample || 0)
+      );
+
+      addText(
+        panel,
+        "strong",
+        analysis.sufficientData
+          ? "CAMPIONE MINIMO RAGGIUNTO"
+          : "DATI STORICI INSUFFICIENTI",
+        analysis.sufficientData
+          ? "positive"
+          : "warning"
+      );
+
+      addText(
+        panel,
+        "p",
+        "ESITO: NON ANCORA VALIDATO",
+        "warning"
+      );
+
+      addText(
+        panel,
+        "small",
+        "Gol nei tempi regolamentari. " +
+        "Frequenze storiche, non pronostici."
+      );
+
+      card.appendChild(panel);
+
     } else if (match.anomaly) {
+         
 
       addText(
         card,
