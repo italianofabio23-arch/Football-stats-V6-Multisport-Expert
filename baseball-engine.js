@@ -177,7 +177,8 @@ const BASEBALL_ENGINE = (() => {
         won:
           own.total > opponent.total
             ? 1 : 0,
-
+        lost: own.total < opponent.total
+          ? 1 : 0,
         firstInning: innings[1],
 
         firstFive,
