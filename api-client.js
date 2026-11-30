@@ -12,14 +12,50 @@ const API_CLIENT = (() => {
     "baseball"
   ];
 
-  let accessToken = "";
+  
+  const TOKEN_STORAGE =
+    "v6_multisport_access_token_v1";
+
+  function loadToken() {
+
+    try {
+
+      return localStorage.getItem(
+        TOKEN_STORAGE
+      ) || "";
+
+    } catch {
+
+      return "";
+    }
+  }
+
+  let accessToken = loadToken();
 
   function setToken(token) {
 
     accessToken =
       String(token || "").trim();
 
-    return accessToken.length > 0;
+    if (!accessToken) {
+      return false;
+    }
+
+    try {
+
+      localStorage.setItem(
+        TOKEN_STORAGE,
+        accessToken
+      );
+
+    } catch (error) {
+
+      console.warn(
+        "Salvataggio token non disponibile"
+      );
+    }
+
+    return true;
   }
 
   function hasToken() {
@@ -30,7 +66,16 @@ const API_CLIENT = (() => {
   function clearToken() {
 
     accessToken = "";
+
+    try {
+
+      localStorage.removeItem(
+        TOKEN_STORAGE
+      );
+
+    } catch {}
   }
+  
 
   async function request(path) {
 
