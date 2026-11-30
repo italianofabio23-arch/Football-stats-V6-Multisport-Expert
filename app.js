@@ -1868,13 +1868,47 @@ async function runBasketAnalysis() {
 
     } catch {}
 
+    
+    let anomalyMatches = 0;
+    let anomalyCount = 0;
+
+    for (const match of availableMatches()) {
+
+      if (match.status !== "scheduled") {
+        continue;
+      }
+
+      const candidates =
+        ANOMALY_DETECTOR.detect(match);
+
+      if (candidates.length) {
+
+        anomalyMatches++;
+        anomalyCount += candidates.length;
+      }
+    }
+
+    report.push(
+      "\nANOMALY DETECTOR 1.0\n" +
+      "Partite con tendenze: " +
+      anomalyMatches +
+      "\nTendenze rilevate: " +
+      anomalyCount +
+      "\nPronostici validati: 0"
+    );
+
     setText(
       "searchStatus",
-      "Archivi aggiornati • Basket: " +
-      analyzed + " analizzate • " +
-      sufficient + " dati sufficienti • " +
-      errors + " errori"
+      "Analisi completata" +
+      " • Basket: " + analyzed +
+      " • Hockey: " + hockeyAnalyzed +
+      " • Baseball: " + baseballAnalyzed +
+      " • Tendenze: " + anomalyCount +
+      " • Errori: " + errors
     );
+
+    renderDashboard();
+    
 
 
     setText(
