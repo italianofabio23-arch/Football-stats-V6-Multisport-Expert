@@ -302,8 +302,78 @@ const ANOMALY_DETECTOR = (() => {
 
     ) return [];
 
-    const markets =
-      MARKETS[match.sport] || [];
+    
+    const teamLines = {
+
+      basketball: [70, 80, 90],
+
+      hockey: [2, 3],
+
+      baseball: [3, 4, 5]
+
+    }[match.sport] || [];
+
+    const unit = {
+
+      basketball: "punti finali",
+
+      hockey: "gol regolamentari",
+
+      baseball: "runs finali"
+
+    }[match.sport];
+
+    const teamMarkets = [];
+
+    for (const line of teamLines) {
+
+      teamMarkets.push({
+
+        key: "homeOver" + line,
+
+        homeKey:
+          "scoredAtLeast" + line,
+
+        awayKey:
+          "concededAtLeast" + line,
+
+        label:
+          "Casa Over " +
+          (line - 0.5) + " " + unit +
+          " (segnati casa / subiti ospite)",
+
+        group: "teamHome"
+
+      });
+
+      teamMarkets.push({
+
+        key: "awayOver" + line,
+
+        homeKey:
+          "concededAtLeast" + line,
+
+        awayKey:
+          "scoredAtLeast" + line,
+
+        label:
+          "Ospite Over " +
+          (line - 0.5) + " " + unit +
+          " (subiti casa / segnati ospite)",
+
+        group: "teamAway"
+
+      });
+    }
+
+    const markets = [
+
+      ...(MARKETS[match.sport] || []),
+
+      ...teamMarkets
+
+    ];
+    
 
     const candidates = [];
 
