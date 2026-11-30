@@ -45,9 +45,9 @@ const savedSettings = readStorage(
 const state = {
   sport: "all",
 
-  days: [1, 2, 4].includes(savedSettings.days)
-    ? savedSettings.days
-    : 1,
+  days: [1, 2].includes(savedSettings.days)
+  ? savedSettings.days
+  : 2,
 
   topOnly: false,
 
@@ -1196,7 +1196,8 @@ function selectSport(sport) {
 
 function selectDays(days) {
 
-  if (![1, 2, 4].includes(days)) {
+if (![1, 2].includes(days)) {
+    
     return;
   }
 
@@ -1232,7 +1233,7 @@ async function scanMatches() {
         ? Object.keys(SPORTS)
         : [state.sport];
 
-    const selectedDays = state.days;
+    const selectedDays = Math.min(2, state.days);
 
     const dates = [];
 
