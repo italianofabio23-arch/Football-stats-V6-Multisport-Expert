@@ -1966,6 +1966,52 @@ async function runBasketAnalysis() {
       "\nPronostici validati: 0"
     );
 
+    try {
+
+      const freshMatches =
+        availableMatches().filter(match =>
+
+          results.has(match.id) ||
+
+          hockeyResults.has(match.id) ||
+
+          baseballResults.has(match.id)
+
+        );
+
+      const af = await ANTI_FALSE.update(
+        freshMatches,
+        archives
+      );
+
+      report.push(
+        "\nANTI-FALSE 2.0\n" +
+        "Nuove tendenze registrate: " +
+        af.added +
+        "\nTotale registro: " +
+        af.registered +
+        "\nConfermate: " + af.hits +
+        "\nNon confermate: " + af.misses +
+        "\nIn attesa: " + af.pending +
+        "\nNon verificabili: " + af.unverified
+      );
+
+      if (!byId("antiFalsePanel").hidden) {
+
+        await renderAntiFalse();
+      }
+
+    } catch (error) {
+
+      errors++;
+
+      report.push(
+        "Errore Anti-False: " +
+        error.message
+      );
+    }
+
+    
     setText(
       "searchStatus",
       "Analisi completata" +
