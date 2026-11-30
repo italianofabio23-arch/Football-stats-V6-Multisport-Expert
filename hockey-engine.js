@@ -315,6 +315,29 @@ const HOCKEY_ENGINE = (() => {
         v => v <= 6
       ),
 
+      ...Object.fromEntries(
+        [2, 3].flatMap(line => [
+
+          [
+            "scoredAtLeast" + line,
+            frequency(
+              values("scored").filter(validScore),
+              v => v >= line
+            )
+          ],
+
+          [
+            "concededAtLeast" + line,
+            frequency(
+              values("conceded").filter(validScore),
+              v => v >= line
+            )
+          ]
+
+        ])
+      ),
+
+      
       teamOver15: frequency(
         values("scored").filter(validScore),
         v => v >= 2
