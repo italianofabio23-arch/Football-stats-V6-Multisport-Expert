@@ -1045,86 +1045,97 @@ async function runBasketAnalysis() {
       if (!API_CLIENT.hasToken()) return;
     }
 
-    const groups = new Map();
-
-    for (const match of matches) {
-
-      const previous = match.basketAnalysis;
-
-      if (
-        previous?.analyzedAt &&
-        Date.now() -
-        Date.parse(previous.analyzedAt) <
-        12 * 60 * 60 * 1000
-      ) continue;
-
-      const key =
-        match.leagueId + "_" + match.season;
-
-      if (!groups.has(key)) {
-        groups.set(key, []);
-      }
-
-      groups.get(key).push(match);
-    }
-
+    
     const results = new Map();
 
     let analyzed = 0;
     let sufficient = 0;
     let errors = 0;
-    let processed = 0;
 
     const report = [];
 
-    for (const group of groups.values()) {
+    setText(
+      "searchStatus",
+      "Recupero archivio Basket..."
+    );
 
-      if (processed >= 3) break;
+    const archive =
+      await API_CLIENT.getBasketArchive(7);
 
-      processed++;
+    errors = archive.errors || 0;
 
-      const first = group[0];
+    report.push(
+      "Archivio: " +
+      archive.games.length +
+      " partite concluse"
+    );
+
+    report.push(
+      "Giorni recuperati dalla memoria: " +
+      archive.cachedDays
+    );
+
+    report.push(
+      ...(archive.report || [])
+    );
+
+    if (!archive.games.length) {
+
+      throw new Error(
+        "Archivio storico vuoto. " +
+        report.join(" | ")
+      );
+    }
+
+    const groups = new Map();
+
+    for (const game of archive.games) {
+
+      const key =
+        game.league?.id + "_" +
+        game.league?.season;
+
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+
+      groups.get(key).push(game);
+    }
+
+    for (const match of matches) {
 
       setText(
         "searchStatus",
-        "Analisi Basket " + processed +
-        "/3 • " + first.league
+        "Analisi Basket: " +
+        match.home + " - " + match.away
       );
+
+      const key =
+        match.leagueId + "_" +
+        match.season;
+
+      const history =
+        groups.get(key) || [];
 
       try {
 
-        const data =
-          await API_CLIENT.getBasketHistory(
-            first.leagueId,
-            first.season
+        const analysis =
+          BASKET_ENGINE.analyze(
+            match,
+            history
           );
 
-        for (const match of group) {
+        if (!analysis) continue;
 
-          const analysis =
-            BASKET_ENGINE.analyze(
-              match,
-              data.games
-            );
+        analyzed++;
 
-          if (!analysis) continue;
-
-          analyzed++;
-
-          if (analysis.sufficientData) {
-            sufficient++;
-          }
-
-          results.set(
-            match.id,
-            analysis
-          );
+        if (analysis.sufficientData) {
+          sufficient++;
         }
 
-        report.push(
-          first.league + ": " +
-          data.games.length +
-          " incontri storici"
+        results.set(
+          match.id,
+          analysis
         );
 
       } catch (error) {
@@ -1132,11 +1143,12 @@ async function runBasketAnalysis() {
         errors++;
 
         report.push(
-          first.league + ": " +
+          match.home + ": " +
           error.message
         );
       }
     }
+    
 
     if (results.size) {
 
