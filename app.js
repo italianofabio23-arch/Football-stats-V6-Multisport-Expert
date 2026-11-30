@@ -474,10 +474,16 @@ function renderMatches() {
       outcomeBox,
       "div",
       !currentAnalysis
+        
         ? "Analisi statistica non ancora disponibile."
         : !currentAnalysis.sufficientData
-          ? "Campione storico insufficiente."
+          ? "Storico disponibile: " +
+            (currentAnalysis.home?.last20?.sample || 0) +
+            " casa / " +
+            (currentAnalysis.away?.last20?.sample || 0) +
+            " ospite. Campione insufficiente."
           : "Statistiche disponibili. Modello predittivo da validare.",
+      
       "outcome-note"
     );
 
@@ -1562,7 +1568,7 @@ async function runBasketAnalysis() {
 
       const key =
         game.league?.id + "_" +
-        game.league?.season;
+        (game.league?.season || game.season);
 
       if (!groups.has(key)) {
         groups.set(key, []);
@@ -1593,7 +1599,7 @@ async function runBasketAnalysis() {
       const games =
         groups.get(key) || [];
 
-      if (!games.length) continue;
+      
 
       try {
 
@@ -1605,12 +1611,12 @@ async function runBasketAnalysis() {
 
         if (!analysis) continue;
 
-        if (
-          !analysis.home.last20.sample &&
-          !analysis.away.last20.sample
-        ) continue;
-
-        analyzed++;
+      if (
+  analysis.home.last20.sample ||
+  analysis.away.last20.sample
+) {
+  analyzed++;
+      }
 
         if (analysis.sufficientData) {
           sufficient++;
