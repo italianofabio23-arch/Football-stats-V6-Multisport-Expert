@@ -246,21 +246,48 @@ const API_CLIENT = (() => {
 
       } catch {}
 
-      if (Array.isArray(cached?.data?.games)) {
+      
+      const hasCache =
+        Array.isArray(cached?.data?.games);
+
+      if (hasCache) {
 
         games = cached.data.games;
         cachedDays++;
+      }
 
-      } else if (i === 1 && allowFetch) {
+      const refreshTime = new Date(now);
+
+      refreshTime.setUTCHours(
+        16, 0, 0, 0
+      );
+
+      const needsRefresh =
+
+        hasCache &&
+
+        now.getTime() >=
+          refreshTime.getTime() &&
+
+        Number(cached.updatedAt || 0) <
+          refreshTime.getTime();
+
+      if (
+
+        i === 1 &&
+
+        allowFetch &&
+
+        (!hasCache || needsRefresh)
+
+      ) {
 
         try {
 
           requests++;
 
-          const data = await getGames(
-            sport,
-            date
-          );
+          const data =
+            await getGames(sport, date);
 
           if (!Array.isArray(data.games)) {
 
@@ -269,49 +296,77 @@ const API_CLIENT = (() => {
             );
           }
 
-          games = data.games.filter(game => {
+          const freshGames =
+            data.games.filter(game => {
 
-            if (
-              game?.id == null ||
-              game.teams?.home?.id == null ||
-              game.teams?.away?.id == null ||
-              !finished[sport].includes(
-                game.status?.short
-              )
-            ) {
-              return false;
-            }
+              if (
 
-            if (sport === "basketball") {
+                game?.id == null ||
 
-              return Number.isFinite(
-                game.scores?.home?.total
-              ) && Number.isFinite(
-                game.scores?.away?.total
-              );
-            }
+                game.teams?.home?.id == null ||
 
-            return true;
-          });
+                game.teams?.away?.id == null ||
 
-          try {
+                !finished[sport].includes(
+                  game.status?.short
+                )
 
-            await SMART_CACHE.save(
-              key,
-              { date, games }
-            );
+              ) return false;
 
-          } catch {
+              if (
+                sport === "basketball"
+              ) {
 
-            report.push(
-              "Archivio non salvato: " + date
+                return Number.isFinite(
+                  game.scores?.home?.total
+                ) && Number.isFinite(
+                  game.scores?.away?.total
+                );
+              }
+
+              return true;
+            });
+
+          const merged = new Map();
+
+          for (
+            const game of games || []
+          ) {
+
+            merged.set(
+              String(game.id),
+              game
             );
           }
 
+          for (
+            const game of freshGames
+          ) {
+
+            merged.set(
+              String(game.id),
+              game
+            );
+          }
+
+          games = [...merged.values()];
+
+          await SMART_CACHE.save(
+
+            key,
+
+            { date, games }
+
+          );
+
           report.push(
+
             date + ": " +
+
             games.length +
-            " risultati ricevuti"
+
+            " risultati complessivi"
+
           );
 
         } catch (error) {
@@ -319,10 +374,15 @@ const API_CLIENT = (() => {
           errors++;
 
           report.push(
-            date + ": " + error.message
+
+            date + ": " +
+
+            error.message
+
           );
         }
       }
+      
 
       if (!Array.isArray(games)) {
 
