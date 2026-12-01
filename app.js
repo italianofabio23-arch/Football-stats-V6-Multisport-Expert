@@ -3193,7 +3193,7 @@ async function collectAutoHistory() {
 
       (problems
         ? "AUTO HISTORY: aggiornamento parziale"
-        : "AUTO HISTORY 5.0 ATTIVA") +
+        : "AUTO HISTORY 6.0 ATTIVA") +
 
       " | " + report.join(" | ") +
 
