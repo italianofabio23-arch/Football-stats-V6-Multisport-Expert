@@ -1287,7 +1287,9 @@ async function scanMatches() {
   button.disabled = true;
 
   try {
-
+    if (autoHistoryTask) {
+      await autoHistoryTask;
+    }
     if (!API_CLIENT.hasToken()) {
 
       await connectApi();
@@ -3123,6 +3125,47 @@ function renderApiStatus(sports) {
 
 
 
+async function refreshGuardianStatus() {
+
+  if (!API_CLIENT.hasToken()) {
+
+    setText(
+      "totalAPI",
+      "API Guardian: collegamento da configurare"
+    );
+
+    return;
+  }
+
+  setText(
+    "totalAPI",
+    "API Guardian: verifica disponibilita..."
+  );
+
+  try {
+
+    const data =
+      await API_CLIENT.getStatus();
+
+    if (!Array.isArray(data.sports)) {
+
+      throw new Error(
+        "Risposta server non valida"
+      );
+    }
+
+    renderApiStatus(data.sports);
+
+  } catch (error) {
+
+    setText(
+      "totalAPI",
+      "API Guardian: " + error.message
+    );
+  }
+}
+
+
 let autoHistoryTask = null;
 
 async function collectAutoHistory() {
@@ -3264,7 +3307,8 @@ async function initApp() {
       " partite recuperate dalla memoria. " +
       "0 chiamate API."
     );
-    autoHistoryTask = collectAutoHistory();
+        autoHistoryTask = collectAutoHistory()
+      .then(refreshGuardianStatus);
   } catch (error) {
 
     console.warn(
@@ -3289,10 +3333,9 @@ async function initApp() {
     searchButton.disabled = false;
   }
 
-  setText(
-    "totalAPI",
-    "API Guardian: collegamento da configurare"
-  );
+    if (!autoHistoryTask) {
+    void refreshGuardianStatus();
+    }
 
   console.info(
     "V6 MULTISPORT - SMART CACHE 2.0"
