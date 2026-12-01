@@ -1,7 +1,6 @@
-
 {
   "name": "V6 MultiSport Expert",
-  "short_name": "V6 Multisport",
+  "short_name": "V6 MultiSport",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -12,7 +11,7 @@
   "lang": "it",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "./icon-512.png?v=100",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
