@@ -1580,6 +1580,133 @@ function bindEvents() {
 
 
 
+function appendReliability(item, market) {
+
+  const result =
+    RELIABILITY_ENGINE.evaluate(market);
+
+  const panel =
+    document.createElement("div");
+
+  panel.style.cssText =
+
+    "margin-top:12px;" +
+
+    "padding:12px;" +
+
+    "background:#101820;" +
+
+    "border-radius:8px;" +
+
+    "border:1px solid #283142;";
+
+  const color =
+
+    result.status === "observed_signal"
+
+      ? "#29df94"
+
+      : result.status === "weak"
+
+        ? "#ff394c"
+
+        : "#ffb347";
+
+  addText(
+
+    panel,
+
+    "strong",
+
+    result.label
+
+  ).style.color = color;
+
+  addText(
+
+    panel,
+
+    "p",
+
+    "Campione: " +
+
+    (result.sample || 0) +
+
+    " / " +
+
+    RELIABILITY_ENGINE.CONFIG.minSample
+
+  );
+
+  if (result.lowerBound !== null) {
+
+    addText(
+
+      panel,
+
+      "p",
+
+      "Limite inferiore: " +
+
+      result.lowerBound + "%"
+
+    );
+
+    addText(
+
+      panel,
+
+      "p",
+
+      "Limite superiore: " +
+
+      result.upperBound + "%"
+
+    );
+
+    const track =
+      document.createElement("div");
+
+    track.style.cssText =
+
+      "height:8px;" +
+
+      "background:#283142;" +
+
+      "border-radius:8px;" +
+
+      "overflow:hidden;";
+
+    const bar =
+      document.createElement("div");
+
+    bar.style.cssText =
+
+      "height:100%;" +
+
+      "background:" + color + ";" +
+
+      "width:" + result.lowerBound + "%;";
+
+    track.appendChild(bar);
+
+    panel.appendChild(track);
+  }
+
+  addText(
+
+    panel,
+
+    "small",
+
+    "Validazione predittiva non completata."
+
+  );
+
+  item.appendChild(panel);
+}
+
+    
 async function renderAntiFalse() {
 
   const content =
@@ -1708,7 +1835,7 @@ async function renderAntiFalse() {
         "strong",
         market.hitRate + "%"
       );
-
+      appendReliability(item, market);
       content.appendChild(item);
     }
 
@@ -1988,7 +2115,7 @@ async function openBacktest() {
         "strong",
         market.hitRate + "%"
       );
-
+      appendReliability(item, market);
       content.appendChild(item);
     }
 
