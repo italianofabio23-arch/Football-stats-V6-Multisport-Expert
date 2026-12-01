@@ -1563,30 +1563,219 @@ function bindEvents() {
   );
 
   
-  const tools = {
-
-    betGuide: "Guida giocate"
-
-  };
-  
-
-  Object.entries(tools).forEach(
-    ([id, name]) => {
-
-      const button = byId(id);
-
-      if (!button) return;
-
-      button.addEventListener(
-        "click",
-        () => alert(
-          name + " - Modulo in sviluppo"
-        )
-      );
-    }
+    byId("betGuide").addEventListener(
+    "click",
+    openExpertAgent
   );
 }
 
+
+
+async function openExpertAgent() {
+
+  const panel =
+    byId("agentPanel");
+
+  const content =
+    byId("agentContent");
+
+  panel.hidden = !panel.hidden;
+
+  if (panel.hidden) return;
+
+  content.textContent =
+    "Controllo statistico in corso...";
+
+  panel.scrollIntoView({
+
+    behavior: "smooth",
+
+    block: "start"
+
+  });
+
+  try {
+
+    const matches =
+      availableMatches().filter(
+
+        match =>
+          match.status === "scheduled"
+
+      );
+
+    const stats =
+      await ANTI_FALSE.getStats();
+
+    content.replaceChildren();
+
+    let sufficient = 0;
+    let insufficient = 0;
+    let waiting = 0;
+    let candidateCount = 0;
+    let observedSignals = 0;
+
+    for (const match of matches) {
+
+      const analysis =
+
+        match.basketAnalysis ||
+
+        match.hockeyAnalysis ||
+
+        match.baseballAnalysis;
+
+      if (!analysis) {
+
+        waiting++;
+        continue;
+      }
+
+      if (!analysis.sufficientData) {
+
+        insufficient++;
+        continue;
+      }
+
+      sufficient++;
+
+      const candidates =
+        ANOMALY_DETECTOR.detect(match);
+
+      for (const candidate of candidates) {
+
+        candidateCount++;
+
+        const key =
+
+          match.sport + "|" +
+
+          candidate.key;
+
+        const reliability =
+
+          RELIABILITY_ENGINE.evaluate(
+
+            stats.markets[key]
+
+          );
+
+        if (
+
+          reliability.status ===
+            "observed_signal"
+
+        ) {
+
+          observedSignals++;
+        }
+      }
+    }
+
+    const grid =
+      document.createElement("div");
+
+    grid.className = "af-grid";
+
+    const items = [
+
+      ["Partite disponibili", matches.length],
+
+      ["Dati sufficienti", sufficient],
+
+      ["Storico insufficiente", insufficient],
+
+      ["Analisi in attesa", waiting],
+
+      ["Tendenze rilevate", candidateCount],
+
+      ["Segnali storici positivi", observedSignals],
+
+      ["Pronostici validati", 0],
+
+      ["Richieste API aggiuntive", 0]
+
+    ];
+
+    for (const [label, value] of items) {
+
+      const item =
+        document.createElement("div");
+
+      item.className = "af-item";
+
+      addText(item, "small", label);
+
+      addText(
+
+        item,
+
+        "strong",
+
+        String(value)
+
+      );
+
+      grid.appendChild(item);
+    }
+
+    content.appendChild(grid);
+
+    addText(
+
+      content,
+
+      "h3",
+
+      "CONTROLLO DEL MODELLO",
+
+      "warning"
+
+    );
+
+    addText(
+
+      content,
+
+      "p",
+
+      "Nessuna proposta validata disponibile."
+
+    );
+
+    addText(
+
+      content,
+
+      "p",
+
+      "Singola e doppia non disponibili " +
+
+      "senza probabilita validate."
+
+    );
+
+    addText(
+
+      content,
+
+      "small",
+
+      "Il sistema utilizza dati statistici " +
+
+      "e controlli di affidabilita."
+
+    );
+
+  } catch (error) {
+
+    content.textContent =
+
+      "Errore Expert Agent: " +
+
+      error.message;
+  }
+}
 
 
 function openValueBet() {
