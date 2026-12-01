@@ -1552,9 +1552,18 @@ function bindEvents() {
     openBacktest
   );
 
-  const tools = {
+  byId("valueBet").addEventListener(
+    "click",
+    openValueBet
+  );
 
-    valueBet: "Value Bet",
+  byId("calculateValue").addEventListener(
+    "click",
+    calculateManualValue
+  );
+
+  
+  const tools = {
 
     betGuide: "Guida giocate"
 
@@ -1580,6 +1589,149 @@ function bindEvents() {
 
 
 
+function openValueBet() {
+
+  const panel =
+    byId("valueBetPanel");
+
+  panel.hidden = !panel.hidden;
+
+  if (!panel.hidden) {
+
+    panel.scrollIntoView({
+
+      behavior: "smooth",
+
+      block: "start"
+
+    });
+  }
+}
+
+function calculateManualValue() {
+
+  const content =
+    byId("valueBetContent");
+
+  content.replaceChildren();
+
+  const odds =
+    byId("manualOdds").value;
+
+  const result =
+    VALUE_BET_ENGINE.evaluate(
+      odds,
+      null
+    );
+
+  if (result.status === "invalid") {
+
+    addText(
+
+      content,
+
+      "strong",
+
+      "Inserisci una quota valida superiore a 1.",
+
+      "warning"
+
+    );
+
+    return;
+  }
+
+  const grid =
+    document.createElement("div");
+
+  grid.className = "af-grid";
+
+  const items = [
+
+    [
+      "Quota inserita",
+      result.odds.toFixed(2)
+    ],
+
+    [
+      "Probabilita implicita",
+      result.impliedProbability + "%"
+    ],
+
+    [
+      "Probabilita modello",
+      "—"
+    ],
+
+    [
+      "Quota equa",
+      "—"
+    ],
+
+    [
+      "Valore atteso",
+      "—"
+    ],
+
+    [
+      "Differenza probabilita",
+      "—"
+    ]
+
+  ];
+
+  for (const [label, value] of items) {
+
+    const item =
+      document.createElement("div");
+
+    item.className = "af-item";
+
+    addText(
+      item,
+      "small",
+      label
+    );
+
+    addText(
+      item,
+      "strong",
+      value
+    );
+
+    grid.appendChild(item);
+  }
+
+  content.appendChild(grid);
+
+  addText(
+
+    content,
+
+    "h3",
+
+    "MODELLO NON VALIDATO",
+
+    "warning"
+
+  );
+
+  addText(
+
+    content,
+
+    "p",
+
+    "La quota e stata acquisita. " +
+
+    "Valore atteso non disponibile " +
+
+    "senza probabilita attendibili."
+
+  );
+}
+
+  
 function appendReliability(item, market) {
 
   const result =
