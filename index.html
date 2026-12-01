@@ -149,7 +149,8 @@
 <script src="anti-false.js?v=80" defer></script>
 <script src="backtesting-engine.js?v=80" defer></script>
 <script src="reliability-engine.js?v=84" defer></script>
-<script src="app.js?v=84" defer></script>
+<script src="value-bet-engine.js?v=86" defer></script>
+<script src="app.js?v=86" defer></script>
   
   
 </head>
@@ -403,6 +404,43 @@
 
   <div id="backtestContent">
     Analisi storica non ancora eseguita.
+  </div>
+
+</section>
+
+  
+<section id="valueBetPanel"
+         class="anti-false-panel"
+         hidden>
+
+  <h2>📊 VALUE BET ENGINE</h2>
+
+  <label for="manualOdds">
+    Inserisci quota decimale
+  </label>
+
+  <input id="manualOdds"
+         type="text"
+         inputmode="decimal"
+         placeholder="Es. 1.85"
+         style="width:100%;
+                padding:15px;
+                margin:12px 0;
+                background:#192333;
+                color:white;
+                border:1px solid #405068;
+                border-radius:10px;
+                font-size:22px;">
+
+  <button id="calculateValue"
+          class="scan-button">
+
+    CALCOLA VALORE
+
+  </button>
+
+  <div id="valueBetContent"
+       style="margin-top:15px;">
   </div>
 
 </section>
