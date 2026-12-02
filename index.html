@@ -233,7 +233,37 @@
     
 <pre id="analysisReport" role="status"></pre>
   </section>
+<details class="api-panel"
+  style="border:1px solid #38bdf8;"
+  ontoggle="if(this.open) loadMultiSeasonLeagues()">
 
+  <summary style="color:#38bdf8;
+    font-weight:bold;padding:12px;">
+
+    🧠 SMART LEARNING 2.0
+
+  </summary>
+
+  <p>Recupero doppia stagione</p>
+
+  <select id="multiSeasonLeague"
+    style="width:100%;padding:12px;
+    margin:10px 0;">
+  </select>
+
+  <button class="scan-button"
+    onclick="runMultiSeasonLearning(this)">
+
+    🔬 RECUPERA STORICO CAMPIONATO
+
+  </button>
+
+  <pre id="multiSeasonReport"
+    style="white-space:pre-wrap;
+    color:#29df94;padding:12px;">
+  </pre>
+
+</details>
   <section class="tools-grid">
 
     <button id="aiAnalysis">
