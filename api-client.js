@@ -63,7 +63,37 @@ const API_CLIENT = (() => {
     return accessToken.length > 0;
   }
 
-  function clearToken() {
+  
+  let persistenceRequested = false;
+
+  async function restoreToken() {
+
+    if (hasToken()) return true;
+
+    try {
+
+      const record =
+        await SMART_CACHE.load(
+          TOKEN_STORAGE
+        );
+
+      const token =
+        record?.data?.token;
+
+      if (
+        typeof token === "string" &&
+        token.trim()
+      ) {
+
+        return setToken(token);
+      }
+
+    } catch {}
+
+    return false;
+  }
+
+  async function clearToken() {
 
     accessToken = "";
 
@@ -74,7 +104,17 @@ const API_CLIENT = (() => {
       );
 
     } catch {}
+
+    try {
+
+      await SMART_CACHE.save(
+        TOKEN_STORAGE,
+        { token: "" }
+      );
+
+    } catch {}
   }
+  
   
 
   async function request(path) {
@@ -114,7 +154,7 @@ const API_CLIENT = (() => {
 
       if (response.status === 401) {
 
-        clearToken();
+        await clearToken();
 
         throw new Error(
           "Token di accesso non valido."
@@ -150,10 +190,47 @@ const API_CLIENT = (() => {
     }
   }
 
+  
   async function getStatus() {
 
-    return request("/api/status");
+    const data =
+      await request("/api/status");
+
+    if (Array.isArray(data.sports)) {
+
+      try {
+
+        localStorage.setItem(
+          TOKEN_STORAGE,
+          accessToken
+        );
+
+      } catch {}
+
+      try {
+
+        await SMART_CACHE.save(
+          TOKEN_STORAGE,
+          { token: accessToken }
+        );
+
+      } catch {}
+
+      if (!persistenceRequested) {
+
+        persistenceRequested = true;
+
+        try {
+
+          await navigator.storage?.persist?.();
+
+        } catch {}
+      }
+    }
+
+    return data;
   }
+  
 
   async function getGames(sport, date) {
 
@@ -464,6 +541,7 @@ const API_CLIENT = (() => {
   return Object.freeze({
     setToken,
     hasToken,
+    restoreToken,
     clearToken,
     getStatus,
     getGames,
