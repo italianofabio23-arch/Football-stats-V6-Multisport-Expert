@@ -547,7 +547,8 @@ const API_CLIENT = (() => {
     getGames,
     getBasketHistory,
     getBasketArchive,
-    getSportArchive,
+        getSportArchive,
+    getSeasonHistory,
     getAllArchives
   });
   
