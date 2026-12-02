@@ -3348,3 +3348,137 @@ document.addEventListener(
   initApp
 );
   
+// MULTISPORT SMART LEARNING 2.0
+
+function loadMultiSeasonLeagues() {
+
+  const select = byId("multiSeasonLeague");
+  const leagues = new Map();
+
+  for (const match of state.matches) {
+
+    if (
+      !SPORTS[match.sport] ||
+      !match.leagueId ||
+      !match.season
+    ) continue;
+
+    const key = [
+      match.sport,
+      match.leagueId,
+      match.season
+    ].join("|");
+
+    leagues.set(
+      key,
+      SPORTS[match.sport] +
+      " - " + match.league +
+      " - " + match.season
+    );
+  }
+
+  select.replaceChildren();
+
+  for (const [key, name] of leagues) {
+
+    select.add(new Option(name, key));
+  }
+
+  setText(
+    "multiSeasonReport",
+    leagues.size
+      ? "Campionati disponibili: " + leagues.size
+      : "Effettua prima una scansione."
+  );
+}
+
+function previousMultiSeason(season) {
+
+  if (!/^\d{4}(-\d{4})?$/.test(season)) {
+    throw new Error("Formato stagione non valido");
+  }
+
+  return season.split("-")
+    .map(year => String(Number(year) - 1))
+    .join("-");
+}
+
+async function runMultiSeasonLearning(btn) {
+
+  const select = byId("multiSeasonLeague");
+  const out = byId("multiSeasonReport");
+
+  if (!select.value) {
+    out.textContent = "Seleziona un campionato.";
+    return;
+  }
+
+  const [sport, league, season] =
+    select.value.split("|");
+
+  btn.disabled = true;
+  select.disabled = true;
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    if (autoHistoryTask) {
+      await autoHistoryTask;
+    }
+
+    const previous =
+      previousMultiSeason(season);
+
+    const archive = new Map();
+    const report = [];
+
+    let requests = 0;
+
+    for (const year of [season, previous]) {
+
+      out.textContent =
+        "Recupero stagione " + year + "...";
+
+      const data =
+        await API_CLIENT.getSeasonHistory(
+          sport,
+          league,
+          year,
+          year === season ? 6 : 720
+        );
+
+      requests += data.requests;
+
+      for (const game of data.games) {
+
+        archive.set(String(game.id), game);
+      }
+
+      report.push(
+        "Stagione " + year +
+        ": " + data.games.length +
+        " partite\nFonte: " + data.source
+      );
+    }
+
+    out.textContent =
+      "SMART LEARNING 2.0\n\n" +
+      report.join("\n\n") +
+      "\n\nTOTALE STORICO: " +
+      archive.size +
+      "\nRichieste al server: " +
+      requests +
+      "\n\nArchivio pronto per backtesting.";
+
+  } catch (error) {
+
+    out.textContent =
+      "SMART LEARNING: " + error.message;
+
+  } finally {
+
+    btn.disabled = false;
+    select.disabled = false;
+  }
+      }
