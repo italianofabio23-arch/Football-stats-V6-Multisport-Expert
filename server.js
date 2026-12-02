@@ -427,7 +427,7 @@ const server = http.createServer(
           });
         }
 
-        const games = data.response.filter(
+                const games = data.response.filter(
           game => {
 
             const status =
@@ -436,16 +436,31 @@ const server = http.createServer(
             const time =
               Date.parse(game.date);
 
+            const validStatuses =
+              sport === "hockey"
+                ? ["FT", "AOT", "AP"]
+                : sport === "basketball"
+                  ? ["FT", "AOT"]
+                  : ["FT"];
+
+            const home =
+              sport === "hockey"
+                ? game.scores?.home
+                : game.scores?.home?.total;
+
+            const away =
+              sport === "hockey"
+                ? game.scores?.away
+                : game.scores?.away?.total;
+
             return (
-              ["FT", "AOT"].includes(status) &&
+              validStatuses.includes(status) &&
               Number.isFinite(time) &&
               time < Date.now() &&
-              Number.isFinite(
-                game.scores?.home?.total
-              ) &&
-              Number.isFinite(
-                game.scores?.away?.total
-              )
+              Number.isInteger(home) &&
+              Number.isInteger(away) &&
+              home >= 0 &&
+              away >= 0
             );
           }
         );
