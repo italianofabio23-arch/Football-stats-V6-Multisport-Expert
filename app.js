@@ -2993,7 +2993,7 @@ async function runBasketAnalysis() {
 
 
 async function connectApi() {
-
+  await API_CLIENT.restoreToken();
   if (!API_CLIENT.hasToken()) {
 
     const token = prompt(
@@ -3272,7 +3272,7 @@ async function initApp() {
   try {
 
     await SMART_CACHE.open();
-
+    await API_CLIENT.restoreToken();
     const cached =
       await SMART_CACHE.loadMatches();
 
