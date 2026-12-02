@@ -411,23 +411,39 @@ const server = http.createServer(
 
         const data = await response.json();
 
-        if (
+          if (
           data.errors &&
           Object.keys(data.errors).length
         ) {
 
-          console.warn(
-            "HISTORY ERROR:",
-            sport,
-            Object.keys(data.errors)
-          );
+          const details = Object.entries(
+            data.errors
+          ).map(([key, value]) => {
+
+            let message = String(value);
+
+            for (const secret of [
+              API_KEY,
+              ACCESS_TOKEN
+            ]) {
+              if (secret) {
+                message = message
+                  .split(secret)
+                  .join("[PROTETTO]");
+              }
+            }
+
+            return key + ": " +
+              message.slice(0, 300);
+
+          }).join(" | ");
 
           return sendJSON(res, 422, {
             error:
-              "Storico non disponibile " +
-              "per questa stagione o piano"
+              sport + " | Stagione " +
+              season + " | " + details
           });
-        }
+          }
 
         if (!Array.isArray(data.response)) {
 
