@@ -520,7 +520,112 @@ const API_CLIENT = (() => {
       )
     };
   }
+  // MULTISPORT SMART SEASON CACHE 1.0
 
+  async function getSeasonHistory(
+    sport,
+    league,
+    season,
+    maxAgeHours = 6
+  ) {
+
+    if (
+      !SPORTS.includes(sport) ||
+      !/^\d{1,8}$/.test(String(league)) ||
+      !/^\d{4}(-\d{4})?$/.test(String(season))
+    ) {
+      throw new Error(
+        "Parametri storico non validi"
+      );
+    }
+
+    const key =
+      "season_history_v1_" +
+      sport + "_" +
+      league + "_" + season;
+
+    try {
+
+      const saved =
+        await SMART_CACHE.load(key);
+
+      if (
+        saved &&
+        Date.now() - saved.updatedAt <
+          maxAgeHours * 3600000 &&
+        Array.isArray(saved.data?.games) &&
+        saved.data.games.length > 0
+      ) {
+
+        return {
+          sport,
+          league,
+          season,
+          games: saved.data.games,
+          source: "local-cache",
+          requests: 0
+        };
+      }
+
+    } catch (error) {
+
+      console.warn("Season Cache:", error);
+    }
+
+    const params = new URLSearchParams({
+      sport,
+      league: String(league),
+      season: String(season)
+    });
+
+    const data = await request(
+      "/api/history?" + params.toString()
+    );
+
+    if (!Array.isArray(data.games)) {
+
+      throw new Error(
+        "Archivio storico non valido"
+      );
+    }
+
+    const games = [...new Map(
+      data.games.filter(g =>
+        g.id != null &&
+        String(g.league?.id) ===
+          String(league) &&
+        String(
+          g.league?.season ?? g.season
+        ) === String(season)
+      ).map(g => [String(g.id), g])
+    ).values()];
+
+    if (games.length > 0) {
+
+      try {
+
+        await SMART_CACHE.save(key, {
+          games,
+          sport,
+          league,
+          season
+        });
+
+      } catch (error) {
+
+        console.warn("Season Save:", error);
+      }
+    }
+
+    return {
+      sport,
+      league,
+      season,
+      games,
+      source: data.source || "server",
+      requests: 1
+    };
+  }
   async function getAllArchives(days = 60, allowFetch = true) {
 
     const archives = {};
