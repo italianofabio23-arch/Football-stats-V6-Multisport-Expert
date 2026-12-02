@@ -327,7 +327,9 @@ const server = http.createServer(
 
       if (url.pathname === "/api/history") {
 
-        const sport = "basketball";
+                const sport =
+          url.searchParams.get("sport") ||
+          "basketball";
 
         const league =
           url.searchParams.get("league");
@@ -335,14 +337,21 @@ const server = http.createServer(
         const season =
           url.searchParams.get("season");
 
+        const validSeason =
+          sport === "basketball"
+            ? /^\d{4}(-\d{4})?$/
+            : /^\d{4}$/;
+
         if (
+          !validSport(sport) ||
           !league ||
           !/^\d{1,8}$/.test(league) ||
           !season ||
-          !/^\d{4}(-\d{4})?$/.test(season)
+          !validSeason.test(season)
         ) {
           return sendJSON(res, 400, {
-            error: "Campionato o stagione non validi"
+            error:
+              "Sport, campionato o stagione non validi"
           });
         }
 
