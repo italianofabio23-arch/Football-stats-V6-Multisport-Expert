@@ -295,7 +295,43 @@ const BACKTESTING_ENGINE = (() => {
         }
       }
     }
+const leagueMarkets = {};
 
+for (const record of records) {
+  if (!["hit", "miss"].includes(record.status)) {
+    continue;
+  }
+
+  const key = [
+    record.sport,
+    record.leagueId,
+    record.marketKey
+  ].join("|");
+
+  if (!leagueMarkets[key]) {
+    leagueMarkets[key] = {
+      sample: 0,
+      hits: 0,
+      misses: 0
+    };
+  }
+
+  const item = leagueMarkets[key];
+
+  item.sample++;
+
+  if (record.status === "hit") {
+    item.hits++;
+  } else {
+    item.misses++;
+  }
+}
+
+for (const item of Object.values(leagueMarkets)) {
+  item.frequency = Number(
+    (item.hits / item.sample * 100).toFixed(1)
+  );
+}
     return {
 
       version: "1.0",
