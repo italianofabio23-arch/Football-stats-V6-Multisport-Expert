@@ -215,6 +215,64 @@ const SMART_CACHE = (() => {
     );
   }
 
+  
+  // SMART LEARNING 4.0
+  // Lettura archivio stagioni storiche
+
+  async function loadSeasonArchives() {
+
+    const db = await openDatabase();
+
+    return new Promise((resolve, reject) => {
+
+      const transaction = db.transaction(
+        STORE,
+        "readonly"
+      );
+
+      const store =
+        transaction.objectStore(STORE);
+
+      const records = [];
+
+      const range = IDBKeyRange.bound(
+        "season_history_v1_",
+        "season_history_v1_\uffff"
+      );
+
+      const request = store.openCursor(range);
+
+      request.onsuccess = () => {
+
+        const cursor = request.result;
+
+        if (!cursor) return;
+
+        const record = cursor.value;
+
+        if (
+          Array.isArray(record.data?.games)
+        ) {
+          records.push(record.data);
+        }
+
+        cursor.continue();
+      };
+
+      transaction.oncomplete = () => {
+        resolve(records);
+      };
+
+      transaction.onerror = () => {
+        reject(transaction.error);
+      };
+
+      transaction.onabort = () => {
+        reject(transaction.error);
+      };
+    });
+  }
+
   return Object.freeze({
     open: openDatabase,
     save,
@@ -224,7 +282,9 @@ const SMART_CACHE = (() => {
     saveStatistics,
     loadStatistics,
     saveAnalysis,
-    loadAnalysis
+    loadAnalysis,
+    loadSeasonArchives
   });
 
 })();
+
