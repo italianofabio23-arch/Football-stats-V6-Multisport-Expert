@@ -554,18 +554,52 @@ function renderMatches() {
 
         }
 
-        const positive =
+                const positive =
           check?.reliability?.status ===
           "observed_signal";
+
+        const anomaly =
+          check?.anomalyPassed === true;
+
+        const baselineAvailable =
+          Number.isFinite(
+            check?.baselineFrequency
+          ) &&
+          Number.isFinite(check?.lift);
+
+        if (baselineAvailable) {
+
+          addText(
+            item,
+            "p",
+            "Frequenza campionato: " +
+            check.baselineFrequency + "%"
+          );
+
+          addText(
+            item,
+            "p",
+            "Vantaggio statistico: " +
+            (check.lift > 0 ? "+" : "") +
+            check.lift + " punti %"
+          );
+        }
+
+        const label = anomaly
+          ? "ANOMALIA STATISTICA RILEVANTE"
+          : !baselineAvailable
+            ? "CONFRONTO DA COMPLETARE"
+            : positive
+              ? "ANOMALIA NON SUFFICIENTE"
+              : "RISCONTRO INSUFFICIENTE";
 
         addText(
           item,
           "small",
-          positive
-            ? "RISCONTRO STORICO POSITIVO"
-            : "TENDENZA DA VALIDARE"
-        ).style.color =
-          positive ? "#29df94" : "#ffad32";
+          label
+        ).style.color = anomaly
+          ? "#29df94"
+          : "#ffad32";
 
         outcomeBox.appendChild(item);
       }
