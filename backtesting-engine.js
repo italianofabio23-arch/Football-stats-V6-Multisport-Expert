@@ -81,11 +81,7 @@ const BACKTESTING_ENGINE = (() => {
 
         ) continue;
 
-        const key =
-
-          match.leagueId + "|" +
-
-          match.season;
+        const key = String(match.leagueId);
 
         if (!groups.has(key)) {
 
