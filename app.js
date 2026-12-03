@@ -2648,12 +2648,12 @@ async function runBasketAnalysis() {
 
     for (const match of matches) {
 
-      const key =
-        match.leagueId + "_" +
-        match.season;
-
-      const games =
-        groups.get(key) || [];
+      const games = history.filter(game =>
+  String(game.league?.id) ===
+  String(match.leagueId) &&
+  Number.isFinite(new Date(game.date).getTime()) &&
+  new Date(game.date).getTime() < Date.now()
+);
 
       
 
