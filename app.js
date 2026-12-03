@@ -26,17 +26,20 @@ function readStorage(key, fallback) {
   }
 }
 
+
 function writeStorage(key, value) {
   try {
     localStorage.setItem(
       key,
-      
-<script src="value-bet-engine.js?v=86" defer></script>
-<script src="app.js?v=107" defer></script>
-    
+      JSON.stringify(value)
+    );
+    return true;
+  } catch (error) {
+    console.warn("Storage error:", error);
     return false;
   }
 }
+
 
 const savedSettings = readStorage(
   STORAGE.settings, {}
