@@ -30,10 +30,10 @@ function writeStorage(key, value) {
   try {
     localStorage.setItem(
       key,
-      JSON.stringify(value)
-    );
-    return true;
-  } catch {
+      
+<script src="value-bet-engine.js?v=86" defer></script>
+<script src="app.js?v=107" defer></script>
+    
     return false;
   }
 }
