@@ -626,22 +626,83 @@ const API_CLIENT = (() => {
       requests: 1
     };
   }
-  async function getAllArchives(days = 60, allowFetch = true) {
+  
+  // SMART LEARNING 4.0
+  // Unificazione archivi storici
+
+  async function getAllArchives(
+    days = 60,
+    allowFetch = true
+  ) {
 
     const archives = {};
 
+    let seasons = [];
+
+    try {
+
+      seasons =
+        await SMART_CACHE.loadSeasonArchives();
+
+    } catch (error) {
+
+      console.warn(
+        "Smart Learning 4.0:",
+        error
+      );
+    }
+
     for (const sport of SPORTS) {
 
-      archives[sport] =
+      const recent =
         await getSportArchive(
-                    sport,
+          sport,
           days,
           allowFetch
         );
+
+      const merged = new Map();
+
+      for (const game of recent.games) {
+
+        if (game.id != null) {
+          merged.set(String(game.id), game);
+        }
+      }
+
+      for (const season of seasons) {
+
+        if (season.sport !== sport) continue;
+
+        for (const game of season.games) {
+
+          if (game.id != null) {
+
+            const id = String(game.id);
+
+            if (!merged.has(id)) {
+              merged.set(id, game);
+            }
+          }
+        }
+      }
+
+      archives[sport] = {
+        ...recent,
+        games: [...merged.values()]
+      };
+
+      console.info(
+        "SMART LEARNING 4.0",
+        sport,
+        "Archivio:",
+        merged.size
+      );
     }
 
     return archives;
   }
+  
 
   return Object.freeze({
     setToken,
