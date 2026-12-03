@@ -1761,13 +1761,13 @@ async function openExpertAgent() {
 
           addText(
             card, "p",
-            match.homeName + " vs " +
-            match.awayName
+                        match.home + " vs " +
+            match.away
           );
 
           addText(
             card, "p",
-            candidate.label || candidate.key
+                        candidate.market || candidate.key
           );
 
           addText(
