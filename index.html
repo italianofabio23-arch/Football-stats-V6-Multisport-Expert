@@ -33,7 +33,30 @@
 <script src="reliability-engine.js?v=108" defer></script>
 <script src="backtesting-engine.js?v=80" defer></script>
 <script src="value-bet-engine.js?v=86" defer></script>
-<script src="app.js?v=109" defer></script>
+
+<script>
+  window.addEventListener("error", function(e) {
+    alert(
+      "V110 ERRORE: " +
+      e.message +
+      "\nFile: " + e.filename +
+      "\nRiga: " + e.lineno
+    );
+  });
+
+  window.addEventListener(
+    "unhandledrejection",
+    function(e) {
+      alert(
+        "V110 AVVIO: " +
+        (e.reason?.message || String(e.reason))
+      );
+    }
+  );
+</script>
+
+<script src="app.js?v=110" defer></script>
+  
   
   
   
