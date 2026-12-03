@@ -2655,7 +2655,18 @@ async function runBasketAnalysis() {
   new Date(game.date).getTime() < Date.now()
 );
 
-      
+    if (report.filter(x =>
+  x.startsWith("TEST V112")
+).length < 8) {
+  report.push(
+    "TEST V112: " +
+    match.home + " vs " + match.away +
+    "\nID lega: " + match.leagueId +
+    "\nStorico lega: " + games.length +
+    "\nEsempio archivio: " +
+    JSON.stringify(games[0] || history[0] || {})
+  );
+    }  
 
       try {
 
