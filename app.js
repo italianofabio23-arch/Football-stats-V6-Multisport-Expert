@@ -521,12 +521,51 @@ function renderMatches() {
           candidate.recentAway
         );
 
+              const memory = readStorage(
+          "v6_predictive_validation_v114",
+          {}
+        );
+
+        const validationKey = [
+          match.sport,
+          match.leagueId,
+          candidate.key
+        ].join("|");
+
+        const check =
+          memory?.leagueMarkets?.[validationKey];
+
+        if (check) {
+
+          addText(
+            item,
+            "p",
+            "Backtesting: " +
+            check.hits + "/" + check.sample +
+            " (" + check.frequency + "%)"
+          );
+
+          addText(
+            item,
+            "p",
+            "Limite Wilson: " +
+            check.reliability.lowerBound + "%"
+          );
+
+        }
+
+        const positive =
+          check?.reliability?.status ===
+          "observed_signal";
+
         addText(
           item,
           "small",
-          "TENDENZA DA VALIDARE",
-          "warning"
-        );
+          positive
+            ? "RISCONTRO STORICO POSITIVO"
+            : "TENDENZA DA VALIDARE"
+        ).style.color =
+          positive ? "#29df94" : "#ffad32";
 
         outcomeBox.appendChild(item);
       }
