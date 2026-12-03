@@ -3427,8 +3427,18 @@ async function runMultiSeasonLearning(btn) {
       await autoHistoryTask;
     }
 
-    const previous =
-      previousMultiSeason(season);
+    
+// SMART LEARNING 3.0
+// Stagioni storiche piano gratuito
+
+const historicalSeason =
+  season.includes("-")
+    ? "2023-2024"
+    : "2024";
+
+const previous =
+  previousMultiSeason(historicalSeason);
+    
 
     const archive = new Map();
     const report = [];
