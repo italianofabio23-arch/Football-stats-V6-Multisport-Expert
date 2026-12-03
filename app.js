@@ -2713,17 +2713,12 @@ async function runBasketAnalysis() {
 
     for (const match of hockeyMatches) {
 
-      const games = hockeyHistory.filter(
-        game =>
-
-          String(game.league?.id) ===
-          String(match.leagueId) &&
-
-          String(
-            game.league?.season ||
-            game.season
-          ) === String(match.season)
-      );
+      const games = hockeyHistory.filter(game =>
+  String(game.league?.id) ===
+  String(match.leagueId) &&
+  Number.isFinite(new Date(game.date).getTime()) &&
+  new Date(game.date).getTime() < Date.now()
+);
 
       try {
 
