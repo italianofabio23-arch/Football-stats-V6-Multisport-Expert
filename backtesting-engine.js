@@ -332,18 +332,29 @@ for (const item of Object.values(leagueMarkets)) {
     (item.hits / item.sample * 100).toFixed(1)
   );
 }
-    return {
-
-      version: "1.0",
+        return {
+      version: "2.0",
 
       generatedAt:
         new Date().toISOString(),
 
       sports: report,
 
+      leagueMarkets: Object.fromEntries(
+        Object.entries(leagueMarkets).map(
+          ([key, item]) => [
+            key,
+            {
+              ...item,
+              reliability:
+                RELIABILITY_ENGINE.evaluate(item)
+            }
+          ]
+        )
+      ),
+
       summary:
         ANTI_FALSE.summarize(records)
-
     };
   }
 
