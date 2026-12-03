@@ -1583,9 +1583,12 @@ function bindEvents() {
     }
   );
 
-  byId("searchButton").addEventListener(
+    byId("searchButton").addEventListener(
     "click",
-    scanMatches
+    async () => {
+      await scanMatches();
+      await runBasketAnalysis();
+    }
   );
 
   
