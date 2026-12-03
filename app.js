@@ -1741,9 +1741,54 @@ async function openExpertAgent() {
         const check =
           memory?.leagueMarkets?.[key];
 
-        if (check?.anomalyPassed === true) {
+                if (check?.anomalyPassed === true) {
           observedSignals++;
-        }
+
+          const card =
+            document.createElement("div");
+
+          card.className = "af-item";
+
+          card.style.cssText =
+            "border:1px solid #29df94;" +
+            "margin:12px 0;padding:16px;" +
+            "border-radius:12px;";
+
+          addText(
+            card, "h3",
+            "ANOMALIA SELEZIONATA"
+          ).style.color = "#29df94";
+
+          addText(
+            card, "p",
+            match.homeName + " vs " +
+            match.awayName
+          );
+
+          addText(
+            card, "p",
+            candidate.label || candidate.key
+          );
+
+          addText(
+            card, "p",
+            "Backtesting: " +
+            check.frequency + "%"
+          );
+
+          addText(
+            card, "p",
+            "Vantaggio statistico: +" +
+            check.lift + " punti %"
+          );
+
+          addText(
+            card, "small",
+            "DA VALIDARE - CONTROLLO QUOTA"
+          ).style.color = "#ffad32";
+
+          content.appendChild(card);
+                }
       }
     }
 
