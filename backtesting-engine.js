@@ -201,11 +201,7 @@ const BACKTESTING_ENGINE = (() => {
               ANOMALY_DETECTOR.detect(
                 simulated
               );
-
-            if (!candidates.length) {
-              continue;
-            }
-
+            
             const outcome =
               engine.analyze(
 
