@@ -2283,7 +2283,23 @@ async function openBacktest() {
         archives
       );
 
-    
+        // V114 - Predictive Memory
+
+    try {
+      localStorage.setItem(
+        "v6_predictive_validation_v114",
+        JSON.stringify({
+          version: "2.0",
+          generatedAt: result.generatedAt,
+          leagueMarkets: result.leagueMarkets || {}
+        })
+      );
+    } catch (error) {
+      console.warn(
+        "Predictive Memory:",
+        error.message
+      );
+    }
     const stats = result.summary;
 
     content.replaceChildren();
