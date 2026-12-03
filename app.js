@@ -2805,17 +2805,12 @@ async function runBasketAnalysis() {
 
     for (const match of baseballMatches) {
 
-      const games = baseballHistory.filter(
-        game =>
-
-          String(game.league?.id) ===
-          String(match.leagueId) &&
-
-          String(
-            game.league?.season ||
-            game.season
-          ) === String(match.season)
-      );
+      const games = baseballHistory.filter(game =>
+  String(game.league?.id) ===
+  String(match.leagueId) &&
+  Number.isFinite(new Date(game.date).getTime()) &&
+  new Date(game.date).getTime() < Date.now()
+);
 
       try {
 
