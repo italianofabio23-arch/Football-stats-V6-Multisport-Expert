@@ -2288,6 +2288,50 @@ async function openBacktest() {
 
     content.replaceChildren();
 
+    // V113 - Predictive Validation
+
+    const leagueChecks =
+      Object.entries(result.leagueMarkets || {});
+
+    const positiveSignals =
+      leagueChecks.filter(([key, item]) =>
+        item.reliability?.status ===
+        "observed_signal"
+      );
+
+    addText(
+      content,
+      "h3",
+      "PREDICTIVE VALIDATION 2.0"
+    );
+
+    addText(
+      content,
+      "p",
+      "Mercati verificati: " +
+      leagueChecks.length
+    );
+
+    addText(
+      content,
+      "p",
+      "Segnali storici positivi: " +
+      positiveSignals.length
+    );
+
+    for (const [key, item] of positiveSignals) {
+
+      addText(
+        content,
+        "p",
+        key +
+        " | Campione: " + item.sample +
+        " | Frequenza: " + item.frequency + "%" +
+        " | Wilson: " +
+        item.reliability.lowerBound + "%"
+      );
+    }
+    
     // V107 - Diagnostica archivio reale
 
     const diagnostic =
