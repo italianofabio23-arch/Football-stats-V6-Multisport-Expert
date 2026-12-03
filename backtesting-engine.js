@@ -216,7 +216,67 @@ const BACKTESTING_ENGINE = (() => {
                 [game]
 
               );
+            // V115 - League Baseline
 
+            const baselineKeys = {
+              basketball: [
+                "morePointsSecondHalf",
+                "homeOver70", "awayOver70",
+                "homeOver80", "awayOver80",
+                "homeOver90", "awayOver90"
+              ],
+              hockey: [
+                "over45", "over55", "over65",
+                "under45", "under55", "under65",
+                "thirdHighest",
+                "homeOver2", "awayOver2",
+                "homeOver3", "awayOver3"
+              ],
+              baseball: [
+                "over65", "over75",
+                "over85", "over95",
+                "under75", "under85",
+                "firstInningRun",
+                "firstInningNoRun",
+                "firstFiveOver35",
+                "firstFiveOver45",
+                "homeOver3", "awayOver3",
+                "homeOver4", "awayOver4",
+                "homeOver5", "awayOver5"
+              ]
+            };
+
+            for (const key of [
+              ...(baselineKeys[sport] || []),
+              "homeWinner",
+              "awayWinner"
+            ]) {
+
+              const value = outcome
+                ? ANTI_FALSE.getFrequency(
+                    outcome, key
+                  )
+                : null;
+
+              if (
+                value?.sample !== 1 ||
+                ![0, 1].includes(value.hits)
+              ) continue;
+
+              const id = [
+                match.leagueId, key
+              ].join("|");
+
+              stats.baseline ??= {};
+
+              stats.baseline[id] ??= {
+                sample: 0,
+                hits: 0
+              };
+
+              stats.baseline[id].sample++;
+              stats.baseline[id].hits += value.hits;
+            }
             for (
               const candidate of candidates
             ) {
