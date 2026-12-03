@@ -2280,9 +2280,58 @@ async function openBacktest() {
         archives
       );
 
+    
     const stats = result.summary;
 
     content.replaceChildren();
+
+    // V107 - Diagnostica archivio reale
+
+    const diagnostic =
+      document.createElement("pre");
+
+    diagnostic.style.cssText =
+      "color:#36e0ad;" +
+      "white-space:pre-wrap;" +
+      "padding:15px;" +
+      "border:1px solid #36e0ad;" +
+      "border-radius:12px;";
+
+    const seasonRecords =
+      await SMART_CACHE.loadSeasonArchives()
+        .catch(() => null);
+
+    diagnostic.textContent = [
+      "DIAGNOSTICA V107",
+      "",
+      "Stagioni in cache: " +
+        (seasonRecords === null
+          ? "ERRORE LETTURA"
+          : seasonRecords.length),
+
+      "Partite stagionali: " +
+        (seasonRecords || []).reduce(
+          (sum, item) =>
+            sum + (item.games?.length || 0),
+          0
+        ),
+
+      "",
+      "DATI INVIATI AL BACKTESTING",
+
+      "Basket: " +
+        (archives.basketball?.games?.length || 0),
+
+      "Hockey: " +
+        (archives.hockey?.games?.length || 0),
+
+      "Baseball: " +
+        (archives.baseball?.games?.length || 0)
+
+    ].join("\n");
+
+    content.appendChild(diagnostic);
+    
 
     addText(
 
