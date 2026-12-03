@@ -1727,27 +1727,21 @@ async function openExpertAgent() {
 
         candidateCount++;
 
-        const key =
+                const memory = readStorage(
+          "v6_predictive_validation_v114",
+          {}
+        );
 
-          match.sport + "|" +
+        const key = [
+          match.sport,
+          match.leagueId,
+          candidate.key
+        ].join("|");
 
-          candidate.key;
+        const check =
+          memory?.leagueMarkets?.[key];
 
-        const reliability =
-
-          RELIABILITY_ENGINE.evaluate(
-
-            stats.markets[key]
-
-          );
-
-        if (
-
-          reliability.status ===
-            "observed_signal"
-
-        ) {
-
+        if (check?.anomalyPassed === true) {
           observedSignals++;
         }
       }
