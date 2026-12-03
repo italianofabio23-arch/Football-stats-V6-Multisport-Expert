@@ -396,16 +396,59 @@ for (const item of Object.values(leagueMarkets)) {
 
       sports: report,
 
-      leagueMarkets: Object.fromEntries(
+            leagueMarkets: Object.fromEntries(
         Object.entries(leagueMarkets).map(
-          ([key, item]) => [
-            key,
-            {
-              ...item,
-              reliability:
-                RELIABILITY_ENGINE.evaluate(item)
-            }
-          ]
+          ([key, item]) => {
+
+            const [sport, leagueId, market] =
+              key.split("|");
+
+            const baseline =
+              report[sport]?.baseline?.[
+                leagueId + "|" + market
+              ];
+
+            const baseFrequency =
+              baseline?.sample > 0
+                ? baseline.hits /
+                  baseline.sample * 100
+                : null;
+
+            const lift =
+              baseFrequency !== null
+                ? Number(
+                    (item.frequency -
+                     baseFrequency).toFixed(2)
+                  )
+                : null;
+
+            const reliability =
+              RELIABILITY_ENGINE.evaluate(item);
+
+            return [
+              key,
+              {
+                ...item,
+                reliability,
+                baselineSample:
+                  baseline?.sample || 0,
+                baselineFrequency:
+                  baseFrequency !== null
+                    ? Number(
+                        baseFrequency.toFixed(2)
+                      )
+                    : null,
+                lift,
+                anomalyPassed:
+                  reliability.status ===
+                    "observed_signal" &&
+                  item.sample >= 50 &&
+                  (baseline?.sample || 0) >= 100 &&
+                  lift !== null &&
+                  lift >= 8
+              }
+            ];
+          }
         )
       ),
 
