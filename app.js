@@ -3448,6 +3448,8 @@ const previous =
     
 for (const year of [historicalSeason, previous]) {
   
+for (const year of [historicalSeason, previous]) {
+  
 
       out.textContent =
         "Recupero stagione " + year + "...";
