@@ -279,13 +279,32 @@ for (const target of group) {
 
               stats.baseline ??= {};
 
-              stats.baseline[id] ??= {
-                sample: 0,
-                hits: 0
-              };
+stats.baseline[id] ??= {
+  sample: 0,
+  hits: 0,
+  training: {
+    sample: 0,
+    hits: 0
+  },
+  holdout: {
+    sample: 0,
+    hits: 0
+  }
+};
 
-              stats.baseline[id].sample++;
-              stats.baseline[id].hits += value.hits;
+const baselinePhase =
+  Number.isFinite(validationStart) &&
+  kickoff >= validationStart
+    ? "holdout"
+    : "training";
+
+const base = stats.baseline[id];
+
+base.sample++;
+base.hits += value.hits;
+
+base[baselinePhase].sample++;
+base[baselinePhase].hits += value.hits;
             }
             for (
               const candidate of candidates
