@@ -109,7 +109,17 @@ const BACKTESTING_ENGINE = (() => {
 
         );
 
-        for (const target of group) {
+        // V119 - Chronological Holdout
+
+const splitIndex = Math.floor(
+  group.length * 0.70
+);
+
+const validationStart = Date.parse(
+  group[splitIndex]?.game?.date
+);
+
+for (const target of group) {
 
           const { game, match } =
             target;
