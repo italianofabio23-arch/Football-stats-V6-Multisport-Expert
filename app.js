@@ -1699,6 +1699,7 @@ let confirmedSignals = 0;
 let linkedMarkets = 0;
 let missingMarkets = 0;
 let rejectedMarkets = 0;
+const coverageMap = new Map();
     for (const match of matches) {
 
       const analysis =
