@@ -535,14 +535,30 @@ const predictivePassed =
                         baseFrequency.toFixed(2)
                       )
                     : null,
-                lift,
-                anomalyPassed:
-                  reliability.status ===
-                    "observed_signal" &&
-                  item.sample >= 50 &&
-                  (baseline?.sample || 0) >= 100 &&
-                  lift !== null &&
-                  lift >= 8
+      lift,
+
+trainingCheck,
+holdoutCheck,
+
+trainingLift,
+holdoutLift,
+
+trainingPassed,
+holdoutPassed,
+predictivePassed,
+
+predictiveStatus:
+  predictivePassed
+    ? "HOLDOUT PASSED"
+    : "NOT VALIDATED",
+
+anomalyPassed:
+  reliability.status ===
+    "observed_signal" &&
+  item.sample >= 50 &&
+  (baseline?.sample || 0) >= 100 &&
+  lift !== null &&
+  lift >= 8
               }
             ];
           }
