@@ -1843,20 +1843,54 @@ const oddsResult = document.createElement("p");
 card.appendChild(oddsResult);
 
 oddsButton.onclick = () => {
-  const odds = Number(oddsInput.value);
 
-  if (!Number.isFinite(odds) || odds <= 1) {
-    oddsResult.textContent = "Inserisci una quota valida.";
+  const odds = VALUE_BET_ENGINE.parseOdds(
+    oddsInput.value
+  );
+
+  if (odds === null) {
+    oddsResult.textContent =
+      "Inserisci una quota valida.";
     oddsResult.style.color = "#ffad32";
     return;
   }
 
-  oddsResult.style.color = "#ffad32";
+  const reference =
+    check.holdoutCheck?.lowerBound;
+
+  if (
+    check.predictivePassed !== true ||
+    !Number.isFinite(reference) ||
+    reference <= 0 ||
+    reference > 100
+  ) {
+    oddsResult.textContent =
+      "NO BET - DATI NON VALIDATI";
+    oddsResult.style.color = "#ff5555";
+    return;
+  }
+
+  const implied = 100 / odds;
+  const fairOdds = 100 / reference;
+  const edge = reference - implied;
+
+  const positive = edge >= 5;
+
+  oddsResult.style.color =
+    positive ? "#29df94" : "#ff5555";
 
   oddsResult.textContent =
     "Probabilita implicita: " +
-    (100 / odds).toFixed(2) +
-    "% | Value Bet in attesa di validazione";
+    implied.toFixed(2) + "% | " +
+    "Riferimento Wilson: " +
+    reference.toFixed(2) + "% | " +
+    "Quota di riferimento: " +
+    fairOdds.toFixed(2) + " | " +
+    "Margine: " +
+    edge.toFixed(2) + " punti % | " +
+    (positive
+      ? "QUOTA INTERESSANTE - DA VALIDARE"
+      : "NO BET - MARGINE INSUFFICIENTE");
 };
 
 content.appendChild(card);
