@@ -2555,7 +2555,52 @@ async function openBacktest() {
       "Segnali storici positivi: " +
       positiveSignals.length
     );
+const trainingOK = leagueChecks.filter(
+  ([key, item]) => item.trainingPassed === true
+);
 
+const holdoutOK = leagueChecks.filter(
+  ([key, item]) => item.holdoutPassed === true
+);
+
+const predictiveOK = leagueChecks.filter(
+  ([key, item]) => item.predictivePassed === true
+);
+
+addText(
+  content, "h3",
+  "DIAGNOSTICA PREDITTIVA V120"
+);
+
+addText(
+  content, "p",
+  "Storico 70% superato: " + trainingOK.length
+);
+
+addText(
+  content, "p",
+  "Verifica 30% superata: " + holdoutOK.length
+);
+
+addText(
+  content, "p",
+  "Entrambi superati: " + predictiveOK.length
+);
+
+for (const [key, item] of positiveSignals) {
+  addText(
+    content, "p",
+    key +
+    " | Training: " +
+    (item.training?.sample || 0) +
+    " | Holdout: " +
+    (item.holdout?.sample || 0) +
+    " | Lift verifica: " +
+    (item.holdoutLift ?? "N/D") +
+    " | Esito: " +
+    (item.predictivePassed ? "OK" : "NO")
+  );
+}
     for (const [key, item] of positiveSignals) {
 
       addText(
