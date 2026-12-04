@@ -1741,7 +1741,10 @@ async function openExpertAgent() {
         const check =
           memory?.leagueMarkets?.[key];
 
-                if (check?.anomalyPassed === true) {
+                if (
+  check?.anomalyPassed === true &&
+  check?.predictivePassed === true
+) {
           observedSignals++;
 
           const card =
