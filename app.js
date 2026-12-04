@@ -3925,7 +3925,27 @@ async function initApp() {
     if (!autoHistoryTask) {
     void refreshGuardianStatus();
     }
+// V126 SMART AUTO ANALYSIS
 
+if (
+  API_CLIENT.hasToken() &&
+  availableMatches().some(match =>
+    match.status === "scheduled" &&
+    !(
+      match.basketAnalysis ||
+      match.hockeyAnalysis ||
+      match.baseballAnalysis
+    )
+  )
+) {
+
+  setText(
+    "searchStatus",
+    "V126 - Analisi automatica in corso..."
+  );
+
+  await runBasketAnalysis();
+}
   console.info(
     "V6 MULTISPORT - SMART CACHE 2.0"
   );
