@@ -485,7 +485,43 @@ for (const item of Object.values(leagueMarkets)) {
 
             const reliability =
               RELIABILITY_ENGINE.evaluate(item);
+const trainingCheck =
+  RELIABILITY_ENGINE.evaluate(item.training);
 
+const holdoutCheck =
+  RELIABILITY_ENGINE.evaluate(item.holdout);
+
+const phaseLift = (part, base) => {
+  if (!part?.sample || !base?.sample) {
+    return null;
+  }
+
+  return Number((
+    part.hits / part.sample * 100 -
+    base.hits / base.sample * 100
+  ).toFixed(2));
+};
+
+const trainingLift =
+  phaseLift(item.training, baseline?.training);
+
+const holdoutLift =
+  phaseLift(item.holdout, baseline?.holdout);
+
+const trainingPassed =
+  trainingCheck.status === "observed_signal" &&
+  (baseline?.training?.sample || 0) >= 100 &&
+  trainingLift !== null &&
+  trainingLift >= 8;
+
+const holdoutPassed =
+  holdoutCheck.status === "observed_signal" &&
+  (baseline?.holdout?.sample || 0) >= 100 &&
+  holdoutLift !== null &&
+  holdoutLift >= 8;
+
+const predictivePassed =
+  trainingPassed && holdoutPassed;
             return [
               key,
               {
