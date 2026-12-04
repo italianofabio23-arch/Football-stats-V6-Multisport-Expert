@@ -1922,55 +1922,78 @@ const oddsResult = document.createElement("p");
 
 card.appendChild(oddsResult);
 
+oddsButton.type = "button";
+
 oddsButton.onclick = () => {
 
   const odds = VALUE_BET_ENGINE.parseOdds(
     oddsInput.value
   );
 
-  if (odds === null) {
+  if (!Number.isFinite(odds) || odds <= 1) {
     oddsResult.textContent =
       "Inserisci una quota valida.";
     oddsResult.style.color = "#ffad32";
     return;
   }
 
+  const implied = 100 / odds;
+
   const reference =
     check.holdoutCheck?.lowerBound;
 
+  oddsResult.style.whiteSpace = "pre-line";
+  oddsResult.style.lineHeight = "1.7";
+
   if (
-    check.predictivePassed !== true ||
     !Number.isFinite(reference) ||
     reference <= 0 ||
     reference > 100
   ) {
+    oddsResult.style.color = "#ffad32";
+
     oddsResult.textContent =
-      "NO BET - DATI NON VALIDATI";
-    oddsResult.style.color = "#ff5555";
+      "Probabilita implicita: " +
+      implied.toFixed(2) + "%\n" +
+      "NO BET - RIFERIMENTO NON DISPONIBILE";
+
     return;
   }
 
-  const implied = 100 / odds;
   const fairOdds = 100 / reference;
   const edge = reference - implied;
 
-  const positive = edge >= 5;
+  const validated =
+    check.predictivePassed === true;
 
-  oddsResult.style.color =
-    positive ? "#29df94" : "#ff5555";
+  let status = "";
+
+  if (!validated) {
+    status = "NO BET - TEST NON SUPERATO";
+    oddsResult.style.color = "#ffad32";
+
+  } else if (edge < 5) {
+    status = "NO BET - MARGINE INSUFFICIENTE";
+    oddsResult.style.color = "#ff5555";
+
+  } else {
+    status = "CONTROLLO PRELIMINARE SUPERATO";
+    oddsResult.style.color = "#29df94";
+  }
 
   oddsResult.textContent =
+    "Quota inserita: " +
+    odds.toFixed(2) + "\n" +
     "Probabilita implicita: " +
-    implied.toFixed(2) + "% | " +
+    implied.toFixed(2) + "%\n" +
     "Riferimento Wilson: " +
-    reference.toFixed(2) + "% | " +
-    "Quota di riferimento: " +
-    fairOdds.toFixed(2) + " | " +
-    "Margine: " +
-    edge.toFixed(2) + " punti % | " +
-    (positive
-      ? "QUOTA INTERESSANTE - DA VALIDARE"
-      : "NO BET - MARGINE INSUFFICIENTE");
+    reference.toFixed(2) + "%\n" +
+    "Quota teorica: " +
+    fairOdds.toFixed(2) + "\n" +
+    "Margine statistico: " +
+    edge.toFixed(2) + " punti %\n\n" +
+    status + "\n" +
+    "Valutazione statistica indicativa.";
 };
 
 content.appendChild(card);
