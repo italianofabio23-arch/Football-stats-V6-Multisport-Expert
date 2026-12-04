@@ -4090,7 +4090,24 @@ for (const year of [historicalSeason, previous]) {
       "\nRichieste al server: " +
       requests +
       "\n\nArchivio pronto per backtesting.";
+// V127 SMART RECOVERY
 
+if (archive.size > 0) {
+
+  out.textContent +=
+    "\n\nV127 - Aggiornamento analisi...";
+
+  await runBasketAnalysis();
+
+  out.textContent +=
+    "\nControlla il report analisi " +
+    "e aggiorna il backtesting da STORICO.";
+
+} else {
+
+  out.textContent +=
+    "\n\nNessun nuovo dato disponibile.";
+}
   } catch (error) {
 
     out.textContent =
