@@ -384,25 +384,51 @@ for (const record of records) {
     leagueMarkets[key] = {
       sample: 0,
       hits: 0,
-      misses: 0
+      misses: 0,
+      training: {
+        sample: 0,
+        hits: 0,
+        misses: 0
+      },
+      holdout: {
+        sample: 0,
+        hits: 0,
+        misses: 0
+      }
     };
   }
 
   const item = leagueMarkets[key];
 
+  const phase =
+    record.validationPhase === "holdout"
+      ? item.holdout
+      : item.training;
+
   item.sample++;
+  phase.sample++;
 
   if (record.status === "hit") {
     item.hits++;
+    phase.hits++;
   } else {
     item.misses++;
+    phase.misses++;
   }
 }
 
 for (const item of Object.values(leagueMarkets)) {
-  item.frequency = Number(
-    (item.hits / item.sample * 100).toFixed(1)
-  );
+  for (const part of [
+    item,
+    item.training,
+    item.holdout
+  ]) {
+    part.frequency = part.sample > 0
+      ? Number(
+          (part.hits / part.sample * 100).toFixed(1)
+        )
+      : null;
+  }
 }
         return {
       version: "2.0",
