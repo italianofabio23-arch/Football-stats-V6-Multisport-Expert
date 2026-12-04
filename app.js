@@ -1845,7 +1845,52 @@ addText(
     ? "CONTROLLO QUOTA PRELIMINARE"
     : "NO BET - VERIFICA INSUFFICIENTE"
 ).style.color = signalColor;
+if (!confirmed) {
 
+  const reasons = [];
+
+  const phases = [
+    ["Training", check.training,
+      check.trainingCheck,
+      check.trainingBaselineSample,
+      check.trainingLift],
+
+    ["Holdout", check.holdout,
+      check.holdoutCheck,
+      check.holdoutBaselineSample,
+      check.holdoutLift]
+  ];
+
+  for (const [name, part, test, base, lift] of phases) {
+
+    if ((part?.sample || 0) < 50)
+      reasons.push(name + ": campione " +
+        (part?.sample || 0) + "/50");
+
+    if ((test?.observedRate ?? 0) < 80)
+      reasons.push(name + ": frequenza sotto 80%");
+
+    if ((test?.lowerBound ?? 0) < 65)
+      reasons.push(name + ": Wilson sotto 65%");
+
+    if ((base || 0) < 100)
+      reasons.push(name + ": campione campionato " +
+        (base || 0) + "/100");
+
+    if (lift == null || lift < 8)
+      reasons.push(name + ": vantaggio insufficiente");
+  }
+
+  addText(card, "h3",
+    "MOTIVI ESCLUSIONE"
+  ).style.color = "#ffad32";
+
+  for (const reason of reasons) {
+    addText(card, "p",
+      "❌ " + reason
+    ).style.color = "#ffad32";
+  }
+}
           const oddsInput = document.createElement("input");
 
 oddsInput.type = "number";
