@@ -1696,6 +1696,9 @@ async function openExpertAgent() {
     let candidateCount = 0;
     let observedSignals = 0;
 let confirmedSignals = 0;
+let linkedMarkets = 0;
+let missingMarkets = 0;
+let rejectedMarkets = 0;
     for (const match of matches) {
 
       const analysis =
@@ -1740,7 +1743,15 @@ let confirmedSignals = 0;
 
         const check =
           memory?.leagueMarkets?.[key];
+if (!check) {
+  missingMarkets++;
+} else {
+  linkedMarkets++;
 
+  if (check.anomalyPassed !== true) {
+    rejectedMarkets++;
+  }
+}
             if (
   check?.anomalyPassed === true &&
   check?.training &&
