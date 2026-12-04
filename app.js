@@ -1741,9 +1741,11 @@ async function openExpertAgent() {
         const check =
           memory?.leagueMarkets?.[key];
 
-                if (
+            if (
   check?.anomalyPassed === true &&
-  check?.predictivePassed === true
+  check?.training &&
+  check?.holdout &&
+  check?.holdoutCheck
 ) {
           observedSignals++;
 
