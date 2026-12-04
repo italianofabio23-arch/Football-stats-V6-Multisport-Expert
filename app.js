@@ -3925,6 +3925,36 @@ async function initApp() {
     if (!autoHistoryTask) {
     void refreshGuardianStatus();
     }
+  // V128 SMART AUTO SCAN
+const scanMemory = readStorage(
+  "v6_auto_scan_v128", {}
+) || {};
+
+const scanDay = new Date().toDateString();
+
+const scanRequired =
+  scanMemory.day !== scanDay ||
+  scanMemory.days !== state.days ||
+  Date.now() - Number(scanMemory.at || 0)
+    >= 6 * 60 * 60 * 1000;
+
+if (
+  API_CLIENT.hasToken() &&
+  scanRequired
+) {
+  writeStorage("v6_auto_scan_v128", {
+    day: scanDay,
+    days: state.days,
+    at: Date.now()
+  });
+
+  setText(
+    "searchStatus",
+    "V128 - Scansione automatica..."
+  );
+
+  await scanMatches();
+}
 // V126 SMART AUTO ANALYSIS
 
 if (
