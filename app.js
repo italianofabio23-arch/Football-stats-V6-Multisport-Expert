@@ -2118,6 +2118,54 @@ for (const item of coverageRanking.slice(0, 15)) {
     " | ID: " + item.leagueId +
     " | Partite scoperte: " + item.missing
   );
+const priorityButton =
+  document.createElement("button");
+
+priorityButton.type = "button";
+
+priorityButton.textContent =
+  "SELEZIONA CAMPIONATO";
+
+priorityButton.style.cssText =
+  "width:100%;padding:12px;" +
+  "margin:8px 0 16px;" +
+  "background:#ff6500;color:white;" +
+  "border:0;border-radius:10px;" +
+  "font-weight:bold;";
+
+priorityButton.onclick = () => {
+
+  loadMultiSeasonLeagues();
+
+  const select = byId("multiSeasonLeague");
+
+  const option = Array.from(select.options)
+    .find(opt => {
+      const [sport, league] =
+        opt.value.split("|");
+
+      return sport === item.sport &&
+        league === String(item.leagueId);
+    });
+
+  if (!option) {
+    alert("Campionato non disponibile.");
+    return;
+  }
+
+  select.value = option.value;
+
+  const details = select.closest("details");
+
+  if (details) details.open = true;
+
+  select.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+};
+
+coverageBox.appendChild(priorityButton);
 }
 
 content.appendChild(coverageBox);
