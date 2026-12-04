@@ -1787,7 +1787,55 @@ async function openExpertAgent() {
             "DA VALIDARE - CONTROLLO QUOTA"
           ).style.color = "#ffad32";
 
-          content.appendChild(card);
+          const oddsInput = document.createElement("input");
+
+oddsInput.type = "number";
+oddsInput.min = "1.01";
+oddsInput.step = "0.01";
+oddsInput.placeholder = "Inserisci quota bookmaker";
+
+oddsInput.style.cssText =
+  "width:100%;padding:14px;margin-top:15px;" +
+  "background:#1b2435;color:white;" +
+  "border:1px solid #29df94;" +
+  "border-radius:10px;font-size:18px;";
+
+card.appendChild(oddsInput);
+
+const oddsButton = document.createElement("button");
+
+oddsButton.textContent = "CONTROLLA QUOTA";
+
+oddsButton.style.cssText =
+  "width:100%;padding:14px;margin-top:10px;" +
+  "background:#ff6500;color:white;" +
+  "border:0;border-radius:10px;" +
+  "font-weight:bold;";
+
+card.appendChild(oddsButton);
+
+const oddsResult = document.createElement("p");
+
+card.appendChild(oddsResult);
+
+oddsButton.onclick = () => {
+  const odds = Number(oddsInput.value);
+
+  if (!Number.isFinite(odds) || odds <= 1) {
+    oddsResult.textContent = "Inserisci una quota valida.";
+    oddsResult.style.color = "#ffad32";
+    return;
+  }
+
+  oddsResult.style.color = "#ffad32";
+
+  oddsResult.textContent =
+    "Probabilita implicita: " +
+    (100 / odds).toFixed(2) +
+    "% | Value Bet in attesa di validazione";
+};
+
+content.appendChild(card);
                 }
       }
     }
