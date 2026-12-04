@@ -1774,21 +1774,42 @@ async function openExpertAgent() {
           );
 
           addText(
-            card, "p",
-            "Backtesting: " +
-            check.frequency + "%"
-          );
+  card, "p",
+  "Storico 70%: " +
+  check.training.frequency + "% | " +
+  check.training.hits + "/" +
+  check.training.sample
+);
 
-          addText(
-            card, "p",
-            "Vantaggio statistico: +" +
-            check.lift + " punti %"
-          );
+addText(
+  card, "p",
+  "Verifica 30%: " +
+  check.holdout.frequency + "% | " +
+  check.holdout.hits + "/" +
+  check.holdout.sample
+).style.color = "#29df94";
 
-          addText(
-            card, "small",
-            "DA VALIDARE - CONTROLLO QUOTA"
-          ).style.color = "#ffad32";
+addText(
+  card, "p",
+  "Wilson verifica: " +
+  check.holdoutCheck.lowerBound + "%"
+);
+
+addText(
+  card, "p",
+  "Vantaggio indipendente: +" +
+  check.holdoutLift + " punti %"
+);
+
+addText(
+  card, "h3",
+  "TEST 70/30 SUPERATO"
+).style.color = "#29df94";
+
+addText(
+  card, "small",
+  "VALUE BET DA VALIDARE"
+).style.color = "#ffad32";
 
           const oddsInput = document.createElement("input");
 
