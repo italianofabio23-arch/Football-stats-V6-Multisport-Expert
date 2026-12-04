@@ -1718,6 +1718,23 @@ let rejectedMarkets = 0;
       if (!analysis.sufficientData) {
 
         insufficient++;
+
+const coverageKey = [
+  match.sport,
+  match.leagueId
+].join("|");
+
+if (!coverageMap.has(coverageKey)) {
+  coverageMap.set(coverageKey, {
+    sport: match.sport,
+    leagueId: match.leagueId,
+    league: match.league || match.leagueName ||
+      String(match.leagueId),
+    missing: 0
+  });
+}
+
+coverageMap.get(coverageKey).missing++;
         continue;
       }
 
