@@ -1737,22 +1737,6 @@ if (!coverageMap.has(coverageKey)) {
 
 coverageMap.get(coverageKey).missing++;
 
-const coverageKey = [
-  match.sport,
-  match.leagueId
-].join("|");
-
-if (!coverageMap.has(coverageKey)) {
-  coverageMap.set(coverageKey, {
-    sport: match.sport,
-    leagueId: match.leagueId,
-    league: match.league || match.leagueName ||
-      String(match.leagueId),
-    missing: 0
-  });
-}
-
-coverageMap.get(coverageKey).missing++;
         continue;
       }
 
