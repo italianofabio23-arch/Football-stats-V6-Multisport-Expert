@@ -2072,10 +2072,18 @@ content.appendChild(card);
 
     for (const [label, value] of items) {
 
-      const item =
-        document.createElement("div");
+  const item = document.createElement("div");
 
-      item.className = "af-item";
+  item.className = "af-item";
+
+  addText(item, "small", label);
+  addText(item, "strong", String(value));
+
+  grid.appendChild(item);
+}
+
+content.appendChild(grid);
+
 const coverageRanking =
   Array.from(coverageMap.values())
     .sort((a, b) => b.missing - a.missing);
@@ -2129,22 +2137,6 @@ for (const item of coverageRanking.slice(0, 15)) {
 }
 
 content.appendChild(coverageBox);
-      addText(item, "small", label);
-
-      addText(
-
-        item,
-
-        "strong",
-
-        String(value)
-
-      );
-
-      grid.appendChild(item);
-    }
-
-    content.appendChild(grid);
 
     addText(
 
