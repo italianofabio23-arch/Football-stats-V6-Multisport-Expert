@@ -1803,15 +1803,35 @@ addText(
   check.holdoutLift + " punti %"
 );
 
+const confirmed =
+  check.predictivePassed === true;
+
+const signalColor =
+  confirmed ? "#29df94" : "#ffad32";
+
+card.style.borderColor = signalColor;
+
+card.querySelector("h3").textContent =
+  confirmed
+    ? "ANOMALIA CONFERMATA"
+    : "ANOMALIA IN OSSERVAZIONE";
+
+card.querySelector("h3").style.color =
+  signalColor;
+
 addText(
   card, "h3",
-  "TEST 70/30 SUPERATO"
-).style.color = "#29df94";
+  confirmed
+    ? "TEST 70/30 SUPERATO"
+    : "TEST 70/30 NON SUPERATO"
+).style.color = signalColor;
 
 addText(
   card, "small",
-  "VALUE BET DA VALIDARE"
-).style.color = "#ffad32";
+  confirmed
+    ? "CONTROLLO QUOTA PRELIMINARE"
+    : "NO BET - VERIFICA INSUFFICIENTE"
+).style.color = signalColor;
 
           const oddsInput = document.createElement("input");
 
