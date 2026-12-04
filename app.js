@@ -1938,7 +1938,11 @@ content.appendChild(card);
       ["Analisi in attesa", waiting],
 
       ["Tendenze rilevate", candidateCount],
+["Mercati collegati", linkedMarkets],
 
+["Mercati senza storico", missingMarkets],
+
+["Mercati senza anomalia", rejectedMarkets],
       ["Segnali storici positivi", observedSignals],
 
       ["Test predittivi superati", confirmedSignals],
