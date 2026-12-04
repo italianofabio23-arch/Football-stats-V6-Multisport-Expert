@@ -536,7 +536,11 @@ const predictivePassed =
                       )
                     : null,
       lift,
+trainingBaselineSample:
+  baseline?.training?.sample || 0,
 
+holdoutBaselineSample:
+  baseline?.holdout?.sample || 0,
 trainingCheck,
 holdoutCheck,
 
