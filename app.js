@@ -2076,7 +2076,59 @@ content.appendChild(card);
         document.createElement("div");
 
       item.className = "af-item";
+const coverageRanking =
+  Array.from(coverageMap.values())
+    .sort((a, b) => b.missing - a.missing);
 
+const coverageBox =
+  document.createElement("div");
+
+coverageBox.style.cssText =
+  "padding:16px;margin-top:20px;" +
+  "border:1px solid #29df94;" +
+  "border-radius:14px;background:#111d2b;";
+
+addText(
+  coverageBox, "h3",
+  "SMART COVERAGE V125"
+).style.color = "#29df94";
+
+const coveragePercent = matches.length
+  ? (sufficient / matches.length) * 100
+  : 0;
+
+addText(
+  coverageBox, "p",
+  "Copertura statistica: " +
+  coveragePercent.toFixed(1) + "%"
+);
+
+addText(
+  coverageBox, "p",
+  "Campionati con dati insufficienti: " +
+  coverageRanking.length
+);
+
+addText(
+  coverageBox, "h3",
+  "PRIORITA RECUPERO STORICO"
+).style.color = "#ffad32";
+
+for (const item of coverageRanking.slice(0, 15)) {
+
+  const sportIcon =
+    item.sport === "basketball" ? "🏀" :
+    item.sport === "hockey" ? "🏒" : "⚾";
+
+  addText(
+    coverageBox, "p",
+    sportIcon + " " + item.league +
+    " | ID: " + item.leagueId +
+    " | Partite scoperte: " + item.missing
+  );
+}
+
+content.appendChild(coverageBox);
       addText(item, "small", label);
 
       addText(
