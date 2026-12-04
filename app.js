@@ -1695,7 +1695,7 @@ async function openExpertAgent() {
     let waiting = 0;
     let candidateCount = 0;
     let observedSignals = 0;
-
+let confirmedSignals = 0;
     for (const match of matches) {
 
       const analysis =
@@ -1805,7 +1805,9 @@ addText(
 
 const confirmed =
   check.predictivePassed === true;
-
+if (confirmed) {
+  confirmedSignals++;
+}
 const signalColor =
   confirmed ? "#29df94" : "#ffad32";
 
@@ -1939,7 +1941,12 @@ content.appendChild(card);
 
       ["Segnali storici positivi", observedSignals],
 
-      ["Pronostici validati", 0],
+      ["Test predittivi superati", confirmedSignals],
+
+["Anomalie in osservazione",
+  observedSignals - confirmedSignals],
+
+["Pronostici validati", 0],
 
       ["Richieste API aggiuntive", 0]
 
