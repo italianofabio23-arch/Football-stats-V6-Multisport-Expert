@@ -341,7 +341,13 @@ for (const target of group) {
 
                 status,
 
-                date: match.date
+                date: match.date,
+
+validationPhase:
+  Number.isFinite(validationStart) &&
+  kickoff >= validationStart
+    ? "holdout"
+    : "training"
 
               });
 
