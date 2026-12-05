@@ -3544,14 +3544,61 @@ async function runBasketAnalysis() {
       }
     }
 
-    report.push(
-      "\nANOMALY DETECTOR 1.0\n" +
-      "Partite con tendenze: " +
-      anomalyMatches +
-      "\nTendenze rilevate: " +
-      anomalyCount +
-      "\nPronostici validati: 0"
-    );
+    // V132 DYNAMIC VALIDATION COUNTER
+const validationMemory = readStorage(
+  "v6_predictive_validation_v114", {}
+) || {};
+
+let validatedSignals = 0;
+
+for (const match of availableMatches()) {
+
+  if (match.status !== "scheduled")
+    continue;
+
+  const analysis =
+    match.basketAnalysis ||
+    match.hockeyAnalysis ||
+    match.baseballAnalysis;
+
+  if (!analysis?.sufficientData)
+    continue;
+
+  const candidates =
+    ANOMALY_DETECTOR.detect(match);
+
+  for (const candidate of candidates) {
+
+    const key = [
+      match.sport,
+      match.leagueId,
+      candidate.key
+    ].join("|");
+
+    const check =
+      validationMemory.leagueMarkets?.[key];
+
+    if (
+      check?.anomalyPassed === true &&
+      check?.predictivePassed === true &&
+      check.training &&
+      check.holdout &&
+      check.holdoutCheck
+    ) {
+      validatedSignals++;
+    }
+  }
+}
+
+report.push(
+  "\nANOMALY DETECTOR 2.0\n" +
+  "Partite con tendenze: " +
+  anomalyMatches +
+  "\nTendenze rilevate: " +
+  anomalyCount +
+  "\nSegnali con test 70/30 superato: " +
+  validatedSignals
+);
 
     try {
 
