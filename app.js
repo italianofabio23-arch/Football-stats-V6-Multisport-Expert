@@ -2769,6 +2769,8 @@ async function openBacktest() {
         error.message
       );
     }
+    // V132 SMART VALIDATION REFRESH
+renderDashboard();
     const stats = result.summary;
 
     content.replaceChildren();
