@@ -4007,8 +4007,29 @@ async function initApp() {
       " partite recuperate dalla memoria. " +
       "0 chiamate API."
     );
-        autoHistoryTask = collectAutoHistory()
-      .then(refreshGuardianStatus);
+        // V134 ANTI-FALSE AUTO VERIFY
+autoHistoryTask = collectAutoHistory()
+  .then(async () => {
+
+    try {
+
+      const archives =
+        await API_CLIENT.getAllArchives(
+          60, false
+        );
+
+      await ANTI_FALSE.update([], archives);
+
+      if (!byId("antiFalsePanel").hidden) {
+        await renderAntiFalse();
+      }
+
+    } catch (error) {
+      console.warn("Anti-False V134:", error);
+    }
+
+    await refreshGuardianStatus();
+  });
   } catch (error) {
 
     console.warn(
