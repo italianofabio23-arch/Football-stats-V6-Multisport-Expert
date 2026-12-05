@@ -3955,26 +3955,56 @@ if (
 
   await scanMatches();
 }
-// V126 SMART AUTO ANALYSIS
+// V129 AUTOMATIC RECOVERY AND ANALYSIS
+let recovered129 = 0;
+
+if (API_CLIENT.hasToken()) {
+
+  searchButton.disabled = true;
+  byId("aiAnalysis").disabled = true;
+
+  try {
+
+    if (autoHistoryTask) {
+      await autoHistoryTask;
+    }
+
+    recovered129 = await autoSmartLearning129();
+
+  } finally {
+
+    searchButton.disabled = false;
+    byId("aiAnalysis").disabled = false;
+  }
+}
 
 if (
   API_CLIENT.hasToken() &&
-  availableMatches().some(match =>
-    match.status === "scheduled" &&
-    !(
-      match.basketAnalysis ||
-      match.hockeyAnalysis ||
-      match.baseballAnalysis
+  (
+    recovered129 > 0 ||
+    scanRequired ||
+    availableMatches().some(match =>
+      match.status === "scheduled" &&
+      !(
+        match.basketAnalysis ||
+        match.hockeyAnalysis ||
+        match.baseballAnalysis
+      )
     )
   )
 ) {
 
-  setText(
-    "searchStatus",
-    "V126 - Analisi automatica in corso..."
-  );
-
   await runBasketAnalysis();
+}
+
+if (recovered129 > 0) {
+
+  const report129 = byId("analysisReport");
+
+  report129.textContent +=
+    "\n\nV129 AUTO SMART LEARNING" +
+    "\nNuovi risultati recuperati: " +
+    recovered129;
 }
   console.info(
     "V6 MULTISPORT - SMART CACHE 2.0"
