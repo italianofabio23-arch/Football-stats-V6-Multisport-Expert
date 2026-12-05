@@ -3986,7 +3986,119 @@ document.addEventListener(
   "DOMContentLoaded",
   initApp
 );
-  
+  // V129 AUTO SMART LEARNING
+async function autoSmartLearning129() {
+
+  if (!API_CLIENT.hasToken()) return 0;
+
+  let recovered = 0;
+
+  try {
+
+    const status = await API_CLIENT.getStatus();
+    const records = await SMART_CACHE.loadSeasonArchives();
+
+    const day = new Date().toDateString();
+
+    const memory = readStorage(
+      "v6_auto_learning_129", {}
+    ) || {};
+
+    for (const sport of Object.keys(SPORTS)) {
+
+      if (memory[sport] === day) continue;
+
+      const quota = status.sports?.find(
+        item => item.sport === sport
+      );
+
+      if (!Number.isFinite(quota?.remaining) ||
+          quota.remaining < 20) continue;
+
+      const leagues = new Map();
+
+      for (const match of availableMatches()) {
+
+        if (match.sport !== sport ||
+            match.status !== "scheduled" ||
+            !match.leagueId ||
+            !match.season) continue;
+
+        const id = String(match.leagueId);
+
+        const item = leagues.get(id) || {
+          id,
+          season: String(match.season),
+          count: 0
+        };
+
+        item.count++;
+        leagues.set(id, item);
+      }
+
+      const ranked = [...leagues.values()]
+        .sort((a, b) => b.count - a.count);
+
+      let attempted = false;
+
+      for (const league of ranked) {
+
+        const first = league.season.includes("-")
+          ? "2023-2024" : "2024";
+
+        for (const year of [
+          first, previousMultiSeason(first)
+        ]) {
+
+          const exists = records.some(r =>
+            r.sport === sport &&
+            String(r.league) === league.id &&
+            String(r.season) === year &&
+            r.games?.length > 0
+          );
+
+          if (exists) continue;
+
+          memory[sport] = day;
+
+          if (!writeStorage(
+            "v6_auto_learning_129", memory
+          )) return recovered;
+
+          attempted = true;
+
+          setText(
+            "searchStatus",
+            "V129 - Recupero " +
+            SPORTS[sport] + " " + year
+          );
+
+          try {
+
+            const data =
+              await API_CLIENT.getSeasonHistory(
+                sport, league.id, year, 720
+              );
+
+            recovered += data.games.length;
+
+          } catch (error) {
+            console.warn("V129:", error);
+          }
+
+          break;
+        }
+
+        if (attempted) break;
+      }
+    }
+
+  } catch (error) {
+    console.warn("Auto Learning V129:", error);
+  }
+
+  return recovered;
+}
 // MULTISPORT SMART LEARNING 2.0
 
 function loadMultiSeasonLeagues() {
