@@ -4167,18 +4167,33 @@ async function autoSmartLearning129() {
 
         const id = String(match.leagueId);
 
-        const item = leagues.get(id) || {
-          id,
-          season: String(match.season),
-          count: 0
-        };
+        // V133 SMART HISTORY PRIORITY
+const item = leagues.get(id) || {
+  id,
+  season: String(match.season),
+  count: 0,
+  missing: 0
+};
 
-        item.count++;
-        leagues.set(id, item);
-      }
+const analysis =
+  match.basketAnalysis ||
+  match.hockeyAnalysis ||
+  match.baseballAnalysis;
 
-      const ranked = [...leagues.values()]
-        .sort((a, b) => b.count - a.count);
+item.count++;
+
+if (!analysis?.sufficientData) {
+  item.missing++;
+}
+
+leagues.set(id, item);
+}
+
+const ranked = [...leagues.values()]
+  .sort((a, b) =>
+    b.missing - a.missing ||
+    b.count - a.count
+  );
 
       let attempted = false;
 
