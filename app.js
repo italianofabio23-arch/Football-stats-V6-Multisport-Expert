@@ -192,30 +192,55 @@ function availableMatches() {
   });
 }
 
+// V130 SMART ANOMALY FILTER
 function filteredMatches() {
+
+  const memory = readStorage(
+    "v6_predictive_validation_v114", {}
+  ) || {};
+
   return availableMatches().filter(match => {
 
     if (
       state.sport !== "all" &&
       match.sport !== state.sport
-    ) {
-      return false;
-    }
+    ) return false;
 
-    if (!match.anomaly) {
+    if (match.status !== "scheduled")
       return false;
-    }
 
-    if (
-      state.topOnly &&
-      match.reliability !== "high"
-    ) {
+    const analysis =
+      match.basketAnalysis ||
+      match.hockeyAnalysis ||
+      match.baseballAnalysis;
+
+    if (!analysis?.sufficientData)
       return false;
-    }
 
-    return true;
+    const candidates =
+      ANOMALY_DETECTOR.detect(match);
+
+    return candidates.some(candidate => {
+
+      const key = [
+        match.sport,
+        match.leagueId,
+        candidate.key
+      ].join("|");
+
+      const check =
+        memory.leagueMarkets?.[key];
+
+      return (
+        check?.anomalyPassed === true &&
+        check?.predictivePassed === true &&
+        !!check.training &&
+        !!check.holdout &&
+        !!check.holdoutCheck
+      );
+    });
   });
-}
+        }
 
 function updateSportButtons() {
   document.querySelectorAll(
