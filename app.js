@@ -2835,19 +2835,56 @@ addText(
   "Entrambi superati: " + predictiveOK.length
 );
 
-for (const [key, item] of positiveSignals) {
-  addText(
+    // V131 SMART PREDICTIVE DIAGNOSTIC
+for (const [key, item] of leagueChecks) {
+
+  const reasons = (phase) => {
+
+    const data = item[phase];
+    const check = item[phase + "Check"];
+    const lift = item[phase + "Lift"];
+    const baseline =
+      item[phase + "BaselineSample"];
+
+    const issues = [];
+
+    if ((data?.sample || 0) < 50)
+      issues.push("Campione insufficiente");
+
+    if ((check?.observedRate || 0) < 80)
+      issues.push("Frequenza inferiore a 80%");
+
+    if ((check?.lowerBound || 0) < 65)
+      issues.push("Wilson inferiore a 65%");
+
+    if ((baseline || 0) < 100)
+      issues.push("Baseline insufficiente");
+
+    if (!Number.isFinite(lift) || lift < 8)
+      issues.push("Vantaggio insufficiente");
+
+    return issues.join(" / ") || 
+      "Controllare esito motore";
+  };
+
+  const block = addText(
     content, "p",
     key +
-    " | Training: " +
-    (item.training?.sample || 0) +
-    " | Holdout: " +
-    (item.holdout?.sample || 0) +
-    " | Lift verifica: " +
-    (item.holdoutLift ?? "N/D") +
-    " | Esito: " +
-    (item.predictivePassed ? "OK" : "NO")
+    "\nTRAINING 70%: " +
+    (item.trainingPassed
+      ? "SUPERATO" : reasons("training")) +
+    "\nCampione: " + item.training.sample +
+    " | Lift: " + (item.trainingLift ?? "N/D") +
+    "\nHOLDOUT 30%: " +
+    (item.holdoutPassed
+      ? "SUPERATO" : reasons("holdout")) +
+    "\nCampione: " + item.holdout.sample +
+    " | Lift: " + (item.holdoutLift ?? "N/D")
   );
+
+  block.style.whiteSpace = "pre-line";
+  block.style.color = item.predictivePassed
+    ? "#29df94" : "#ffad32";
 }
     for (const [key, item] of positiveSignals) {
 
