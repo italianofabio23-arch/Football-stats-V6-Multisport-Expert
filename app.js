@@ -1830,7 +1830,43 @@ if (!check) {
             card, "p",
                         candidate.market || candidate.key
           );
+// V137 HYBRID RECENT FORM
+const formKeys = {
+  basketball: ["pointsFor", "pointsAgainst"],
+  hockey: ["goalsFor", "goalsAgainst"],
+  baseball: ["runsFor", "runsAgainst"]
+};
 
+const keys = formKeys[match.sport];
+
+if (keys) {
+  addText(card, "h3", "FORMA RECENTE");
+
+  for (const [label, team] of [
+    ["Casa", analysis.home],
+    ["Trasferta", analysis.away]
+  ]) {
+    for (const n of [5, 10, 20]) {
+      const row = team?.["last" + n];
+
+      const valid =
+        row?.sample >= n &&
+        Number.isFinite(row[keys[0]]) &&
+        Number.isFinite(row[keys[1]]);
+
+      addText(
+        card, "p",
+        label + " ultime " + n + ": " +
+        (valid
+          ? row[keys[0]].toFixed(1) +
+            " fatti / " +
+            row[keys[1]].toFixed(1) +
+            " subiti"
+          : "Dati insufficienti")
+      );
+    }
+  }
+}
           addText(
   card, "p",
   "Storico 70%: " +
