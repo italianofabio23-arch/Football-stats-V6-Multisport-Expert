@@ -4071,22 +4071,25 @@ const scanRequired =
   Date.now() - Number(scanMemory.at || 0)
     >= 6 * 60 * 60 * 1000;
 
+  // V135 SMART AUTO SCAN
 if (
   API_CLIENT.hasToken() &&
-  scanRequired
+  (scanRequired || availableMatches().length === 0)
 ) {
-  writeStorage("v6_auto_scan_v128", {
-    day: scanDay,
-    days: state.days,
-    at: Date.now()
-  });
-
   setText(
     "searchStatus",
-    "V128 - Scansione automatica..."
+    "V135 - Scansione automatica..."
   );
 
-  await scanMatches();
+  const scanOK = await scanMatches();
+
+  if (scanOK === true) {
+    writeStorage("v6_auto_scan_v128", {
+      day: scanDay,
+      days: state.days,
+      at: Date.now()
+    });
+  }
 }
 // V129 AUTOMATIC RECOVERY AND ANALYSIS
 let recovered129 = 0;
