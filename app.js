@@ -1981,7 +1981,13 @@ oddsButton.onclick = () => {
     oddsResult.style.color = "#ffad32";
     return;
   }
-
+// V136 HYBRID ODDS FILTER
+if (odds < 1.25) {
+  oddsResult.textContent =
+    "NO BET - Quota inferiore a 1.25";
+  oddsResult.style.color = "#ff5555";
+  return;
+}
   const implied = 100 / odds;
 
   const reference =
