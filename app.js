@@ -4637,3 +4637,62 @@ if (archive.size > 0) {
     select.disabled = false;
   }
       }
+// V86 - STUDIO EXPORT BUTTON
+
+const studioExportBtn = document.createElement("button");
+
+studioExportBtn.type = "button";
+studioExportBtn.className = "scan-button";
+
+studioExportBtn.textContent =
+  "📺 ESPORTA SELEZIONI V6 STUDIO";
+
+studioExportBtn.style.marginTop = "12px";
+
+byId("searchButton").after(studioExportBtn);
+
+studioExportBtn.onclick = () => {
+
+  const stored = readStorage(
+    "v6_studio_multisport_feed_v1", []
+  );
+
+  const now = Date.now();
+
+  const selections = Array.isArray(stored)
+    ? stored.filter(item =>
+        item.validated === true &&
+        Number.isFinite(item.odds) &&
+        item.odds >= 1.25 &&
+        item.edge >= 5 &&
+        Date.parse(item.kickoff) > now &&
+        now - Date.parse(item.quoteAt) >= 0 &&
+        now - Date.parse(item.quoteAt) <
+          30 * 60 * 1000
+      )
+    : [];
+
+  const payload = {
+    version: "V86",
+    source: "V6 MULTISPORT EXPERT",
+    generatedAt: new Date().toISOString(),
+    selections
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(payload, null, 2)],
+    { type: "application/json" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "V86-STUDIO-MULTISPORT.json";
+
+  link.click();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+};
