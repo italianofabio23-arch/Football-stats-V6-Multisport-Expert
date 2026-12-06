@@ -154,7 +154,7 @@ const API_CLIENT = (() => {
 
       if (response.status === 401) {
 
-        await clearToken();
+        console.warn("V135: autenticazione rifiutata, token conservato.");
 
         throw new Error(
           "Token di accesso non valido."
