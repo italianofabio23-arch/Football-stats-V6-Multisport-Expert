@@ -2089,7 +2089,38 @@ card.appendChild(oddsResult);
 
 oddsButton.type = "button";
 
+function invalidateStudioQuote() {
+  const key = "v6_studio_multisport_feed_v1";
+
+  const id = [
+    match.sport,
+    match.id,
+    candidate.key
+  ].join("|");
+
+  const stored = readStorage(key, []);
+
+  if (Array.isArray(stored)) {
+    return writeStorage(
+      key,
+      stored.filter(item => item.id !== id)
+    );
+  }
+
+  return false;
+}
+
+oddsInput.addEventListener(
+  "input", invalidateStudioQuote
+);
+
 oddsButton.onclick = () => {
+
+  if (!invalidateStudioQuote()) {
+    oddsResult.textContent =
+      "Errore aggiornamento quote Studio.";
+    return;
+  }
 
   const odds = VALUE_BET_ENGINE.parseOdds(
     oddsInput.value
