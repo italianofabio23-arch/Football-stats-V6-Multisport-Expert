@@ -1913,6 +1913,24 @@ addText(
   "Turno: " +
   (match.round ?? "Non disponibile")
 );
+              // V138 REST & RECOVERY DISPLAY
+addText(card, "h3", "REST & RECOVERY");
+
+for (const side of ["home", "away"]) {
+  const hours = analysis.restHours?.[side];
+
+  const valid =
+    Number.isFinite(hours) && hours >= 0;
+
+  addText(
+    card, "p",
+    (side === "home" ? "Casa: " : "Trasferta: ") +
+    (valid
+      ? hours + " ore | " +
+        (hours / 24).toFixed(1) + " giorni"
+      : "Dati non disponibili")
+  );
+}
           addText(
   card, "p",
   "Storico 70%: " +
