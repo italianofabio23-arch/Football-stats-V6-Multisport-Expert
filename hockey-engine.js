@@ -225,7 +225,10 @@ const HOCKEY_ENGINE = (() => {
         : regulationHome;
 
       return {
-        scored,
+        // V138 REST & RECOVERY
+playedAt: game.date ?? null,
+
+scored,
         conceded,
 
         total:
