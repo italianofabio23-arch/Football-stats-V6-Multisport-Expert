@@ -2043,6 +2043,7 @@ const implied = 100 / odds;
   oddsResult.textContent =
     "Quota inserita: " +
     odds.toFixed(2) + "\n" +
+"Categoria quota: " + quotaClass + "\n" +
     "Probabilita implicita: " +
     implied.toFixed(2) + "%\n" +
     "Riferimento Wilson: " +
