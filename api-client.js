@@ -55,7 +55,14 @@ const API_CLIENT = (() => {
       );
     }
 
-    return true;
+    SMART_CACHE.save(
+  TOKEN_STORAGE,
+  { token: accessToken }
+).catch(error => {
+  console.warn("V135 Token Backup:", error);
+});
+
+return true;
   }
 
   function hasToken() {
