@@ -1988,7 +1988,15 @@ if (odds < 1.25) {
   oddsResult.style.color = "#ff5555";
   return;
 }
-  const implied = 100 / odds;
+  // V136 HYBRID QUOTE CLASS
+const quotaClass =
+  odds >= 1.50 && odds <= 2.30
+    ? "Fascia singola"
+    : odds >= 1.25 && odds < 1.50
+      ? "Fascia multipla"
+      : "Quota fuori fascia standard";
+
+const implied = 100 / odds;
 
   const reference =
     check.holdoutCheck?.lowerBound;
