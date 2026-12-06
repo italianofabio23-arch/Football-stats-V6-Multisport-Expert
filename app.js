@@ -342,17 +342,37 @@ function renderMatches() {
   );
 
   if (heading) {
-    heading.textContent = state.topOnly
-      ? "ANOMALIE TOP"
-      : "PARTITE MEMORIZZATE";
-  }
+  heading.textContent = state.topOnly
+    ? "ANOMALIE TOP"
+    : "TENDENZE STATISTICHE RILEVATE";
+}
 
-  const matches = state.topOnly
-    ? filteredMatches()
-    : availableMatches().filter(match =>
-        state.sport === "all" ||
-        match.sport === state.sport
-      );
+const matches = state.topOnly
+  ? filteredMatches()
+  : availableMatches().filter(match => {
+
+      if (
+        state.sport !== "all" &&
+        match.sport !== state.sport
+      ) return false;
+
+      if (match.status !== "scheduled")
+        return false;
+
+      if (!(Date.parse(match.date) > Date.now()))
+        return false;
+
+      const analysis =
+        match.basketAnalysis ||
+        match.hockeyAnalysis ||
+        match.baseballAnalysis;
+
+      if (!analysis?.sufficientData)
+        return false;
+
+      return ANOMALY_DETECTOR
+        .detect(match).length > 0;
+    });
 
   setText("resultsCount", matches.length);
 
