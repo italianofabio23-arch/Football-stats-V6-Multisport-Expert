@@ -1893,6 +1893,26 @@ if (keys) {
     );
   }
 }
+              // V138 HYBRID MATCH CONTEXT
+addText(card, "h3", "CONTESTO PARTITA");
+
+addText(
+  card, "p",
+  "Campionato: " +
+  (match.league || "Non disponibile")
+);
+
+addText(
+  card, "p",
+  "Fase: " +
+  (match.stage ?? "Non disponibile")
+);
+
+addText(
+  card, "p",
+  "Turno: " +
+  (match.round ?? "Non disponibile")
+);
           addText(
   card, "p",
   "Storico 70%: " +
