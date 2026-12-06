@@ -378,7 +378,22 @@ scored: own.total,
       sport: "basketball",
 
       matchId: match.id,
+// V138 RECOVERY CONTEXT
+restHours: {
+  home: home[0]?.playedAt
+    ? Math.round(
+        (kickoff - Date.parse(home[0].playedAt))
+        / 3600000
+      )
+    : null,
 
+  away: away[0]?.playedAt
+    ? Math.round(
+        (kickoff - Date.parse(away[0].playedAt))
+        / 3600000
+      )
+    : null
+},
       sufficientData:
         home.length >= MIN_SAMPLE &&
         away.length >= MIN_SAMPLE,
