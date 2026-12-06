@@ -1556,7 +1556,8 @@ async function scanMatches() {
       state.matches.length +
       " partite memorizzate"
     );
-    
+    // V135 SMART SCAN RECOVERY
+return successful === total && total > 0;
 
   } catch (error) {
 
