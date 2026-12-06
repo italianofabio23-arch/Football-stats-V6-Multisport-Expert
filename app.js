@@ -2159,7 +2159,67 @@ const implied = 100 / odds;
     status = "CONTROLLO PRELIMINARE SUPERATO";
     oddsResult.style.color = "#29df94";
   }
+// V86 - STUDIO MULTISPORT EXPORT
 
+if (
+  validated &&
+  edge >= 5 &&
+  check.anomalyPassed === true &&
+  match.status === "scheduled" &&
+  Date.parse(match.date) > Date.now()
+) {
+  const studioKey = "v6_studio_multisport_feed_v1";
+
+  const stored = readStorage(studioKey, []);
+
+  const selection = {
+    id: [
+      match.sport,
+      match.id,
+      candidate.key
+    ].join("|"),
+
+    fixtureId: match.id,
+    sport: match.sport,
+    home: match.home,
+    away: match.away,
+    league: match.league || "",
+    kickoff: match.date,
+
+    market: candidate.market || candidate.key,
+    marketKey: candidate.key,
+
+    odds,
+    fairOdds,
+    reference,
+    edge,
+
+    frequency: check.holdout.frequency,
+    sampleSize: check.holdout.sample,
+
+    validated: true,
+    source: "V6 MULTISPORT EXPERT",
+    quoteSource: "manual",
+    quoteAt: new Date().toISOString()
+  };
+
+  const previous = Array.isArray(stored)
+    ? stored : [];
+
+  const selections = previous.filter(item =>
+    item.id !== selection.id &&
+    Date.parse(item.kickoff) > Date.now()
+  );
+
+  selections.unshift(selection);
+
+  const saved = writeStorage(
+    studioKey,
+    selections.slice(0, 100)
+  );
+
+  console.log("V86 Studio Export:", saved);
+    }
   oddsResult.textContent =
     "Quota inserita: " +
     odds.toFixed(2) + "\n" +
