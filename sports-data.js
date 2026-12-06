@@ -83,7 +83,10 @@ const SPORTS_DATA = (() => {
       season:
         game.league?.season ||
         game.season || null,
+// V138 MATCH CONTEXT
+stage: game.stage ?? game.league?.stage ?? null,
 
+round: game.round ?? game.league?.round ?? null,
       country:
         game.country?.name ||
         game.league?.country || "",
