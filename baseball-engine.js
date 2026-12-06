@@ -167,7 +167,10 @@ const BASEBALL_ENGINE = (() => {
 
       return {
 
-        scored: own.total,
+        // V138 REST & RECOVERY
+playedAt: game.date ?? null,
+
+scored: own.total,
 
         conceded: opponent.total,
 
