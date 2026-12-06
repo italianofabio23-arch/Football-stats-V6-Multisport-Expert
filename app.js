@@ -1867,6 +1867,32 @@ if (keys) {
     }
   }
 }
+              // V137 HOME AWAY PERFORMANCE
+if (keys) {
+  addText(card, "h3", "CASA / TRASFERTA");
+
+  for (const [label, row] of [
+    ["Squadra casa", analysis.home?.atHome],
+    ["Squadra ospite", analysis.away?.awayGames]
+  ]) {
+    const valid =
+      row?.sample >= 5 &&
+      Number.isFinite(row[keys[0]]) &&
+      Number.isFinite(row[keys[1]]);
+
+    addText(
+      card, "p",
+      label + ": " +
+      (valid
+        ? row[keys[0]].toFixed(1) +
+          " fatti / " +
+          row[keys[1]].toFixed(1) +
+          " subiti | Campione: " +
+          row.sample
+        : "Dati insufficienti")
+    );
+  }
+}
           addText(
   card, "p",
   "Storico 70%: " +
