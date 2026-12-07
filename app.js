@@ -703,10 +703,87 @@ const matches = state.topOnly
         "background:#090e16;" +
         "padding:12px;" +
         "border-radius:10px;" +
-        "border:1px solid #283142;" +
-        "margin:10px 0;";
+        // V148 - NBA CROSS SOURCE DEDUP
 
-      addText(
+let games = [...merged.values()];
+
+if (sport === "basketball") {
+
+  const isNBA = game =>
+    String(game.league?.name)
+      .trim().toUpperCase() === "NBA";
+
+  const pairKey = game => {
+
+    const home = game.teams?.home?.id;
+    const away = game.teams?.away?.id;
+
+    return home == null || away == null
+      ? null
+      : String(home) + "|" + String(away);
+  };
+
+  const native = new Map();
+
+  for (const game of games) {
+
+    if (
+      !isNBA(game) ||
+      game.source === "BALLDONTLIE"
+    ) continue;
+
+    const key = pairKey(game);
+    const time = Date.parse(game.date);
+
+    if (!key || !Number.isFinite(time)) {
+      continue;
+    }
+
+    if (!native.has(key)) {
+      native.set(key, []);
+    }
+
+    native.get(key).push(time);
+  }
+
+  let duplicates = 0;
+
+  games = games.filter(game => {
+
+    if (
+      !isNBA(game) ||
+      game.source !== "BALLDONTLIE"
+    ) return true;
+
+    const key = pairKey(game);
+    const time = Date.parse(game.date);
+
+    if (!key || !Number.isFinite(time)) {
+      return false;
+    }
+
+    const duplicate =
+      (native.get(key) || []).some(
+        other =>
+          Math.abs(other - time)
+            <= 12 * 3600000
+      );
+
+    if (duplicate) duplicates++;
+
+    return !duplicate;
+  });
+
+  console.info(
+    "V148 NBA duplicati esclusi:",
+    duplicates
+  );
+}
+
+archives[sport] = {
+  ...recent,
+  games
+};
         panel,
         "strong",
         "BASKET ENGINE 1.0",
