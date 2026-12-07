@@ -274,7 +274,7 @@ const server = http.createServer(
         return sendJSON(res, 200, {
           system: "V6 MULTISPORT EXPERT",
           status: "online",
-          version: "148"
+          version: "153"
         });
       }
 
