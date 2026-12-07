@@ -23,7 +23,9 @@ const HOSTS = Object.freeze({
   baseball:
     "https://v1.baseball.api-sports.io"
 });
+// V148 - NBA RATE LIMIT GUARDIAN
 
+let nbaHistoryNextAt = 0;
 const serverCache = new Map();
 
 const CACHE_TTL = 30 * 60 * 1000;
@@ -388,6 +390,147 @@ if (url.pathname === "/api/nba/test") {
     });
   }
 }
+      // V148 - NBA HISTORICAL IMPORT
+
+if (url.pathname === "/api/nba/history") {
+
+  const nbaKey =
+    process.env.BALLDONTLIE_API_KEY;
+
+  const season =
+    url.searchParams.get("season");
+
+  const cursor =
+    url.searchParams.get("cursor");
+
+  if (!["2025", "2026"].includes(season)) {
+    return sendJSON(res, 400, {
+      error: "Stagione NBA non valida"
+    });
+  }
+
+  if (cursor !== null &&
+      !/^\d{1,15}$/.test(cursor)) {
+    return sendJSON(res, 400, {
+      error: "Cursor NBA non valido"
+    });
+  }
+
+  if (!nbaKey) {
+    return sendJSON(res, 503, {
+      error: "Chiave NBA non configurata"
+    });
+  }
+
+  const cacheKey =
+    "nba_v148_" + season + "_" +
+    (cursor ?? "first");
+
+  const cached = readCache(cacheKey);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  const now = Date.now();
+
+  if (now < nbaHistoryNextAt) {
+    return sendJSON(res, 429, {
+      error: "Limite temporaneo NBA",
+      retryAfter: Math.ceil(
+        (nbaHistoryNextAt - now) / 1000
+      )
+    });
+  }
+
+  nbaHistoryNextAt = now + 15000;
+
+  try {
+
+    const target = new URL(
+      "https://api.balldontlie.io/v1/games"
+    );
+
+    target.searchParams.append(
+      "seasons[]", season
+    );
+
+    target.searchParams.set(
+      "per_page", "100"
+    );
+
+    if (cursor !== null) {
+      target.searchParams.set(
+        "cursor", cursor
+      );
+    }
+
+    const response = await fetch(target, {
+      headers: {
+        Authorization: nbaKey
+      },
+      signal: AbortSignal.timeout(20000)
+    });
+
+    if (response.status === 429) {
+
+      nbaHistoryNextAt =
+        Date.now() + 60000;
+
+      return sendJSON(res, 429, {
+        error: "Limite NBA raggiunto"
+      });
+    }
+
+    if (!response.ok) {
+      return sendJSON(res, response.status, {
+        error: "NBA HTTP " + response.status
+      });
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.data)) {
+      throw new Error("Archivio non valido");
+    }
+
+    const games = data.data.filter(g =>
+      g.id != null &&
+      String(g.season) === season &&
+      !g.postponed &&
+      (
+        g.status_state === "final" ||
+        /^Final\b/i.test(g.status || "")
+      ) &&
+      g.home_team?.id != null &&
+      g.visitor_team?.id != null &&
+      Number.isInteger(g.home_team_score) &&
+      Number.isInteger(g.visitor_team_score) &&
+      g.home_team_score > 0 &&
+      g.visitor_team_score > 0
+    );
+
+    const result = {
+      source: "BALLDONTLIE",
+      season,
+      received: data.data.length,
+      completed: games.length,
+      games,
+      nextCursor:
+        data.meta?.next_cursor ?? null
+    };
+
+    writeCache(cacheKey, result);
+
+    return sendJSON(res, 200, result);
+
+  } catch (error) {
+
+    return sendJSON(res, 503, {
+      error: "Recupero storico NBA fallito"
+    });
+  }
+      }
       // V144 - REAL API BUDGET CHECK
 
 if (url.pathname === "/api/status") {
