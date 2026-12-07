@@ -5092,11 +5092,69 @@ async function v148NbaTeamMap() {
     );
   }
 
-  return {
-    leagueId: [...leagues][0],
-    teams,
-    conflicts
-  };
+// V148 - NBA OFFICIAL TEAM FILTER
+
+const official = new Set([
+
+  "Atlanta Hawks",
+  "Boston Celtics",
+  "Brooklyn Nets",
+  "Charlotte Hornets",
+  "Chicago Bulls",
+  "Cleveland Cavaliers",
+  "Dallas Mavericks",
+  "Denver Nuggets",
+  "Detroit Pistons",
+  "Golden State Warriors",
+  "Houston Rockets",
+  "Indiana Pacers",
+  "LA Clippers",
+  "Los Angeles Lakers",
+  "Memphis Grizzlies",
+  "Miami Heat",
+  "Milwaukee Bucks",
+  "Minnesota Timberwolves",
+  "New Orleans Pelicans",
+  "New York Knicks",
+  "Oklahoma City Thunder",
+  "Orlando Magic",
+  "Philadelphia 76ers",
+  "Phoenix Suns",
+  "Portland Trail Blazers",
+  "Sacramento Kings",
+  "San Antonio Spurs",
+  "Toronto Raptors",
+  "Utah Jazz",
+  "Washington Wizards"
+
+].map(v148NbaName));
+
+const excluded = [...teams.keys()]
+  .filter(name => !official.has(name));
+
+for (const name of excluded) {
+  teams.delete(name);
+}
+
+const missing = [...official]
+  .filter(name => !teams.has(name));
+
+if (missing.length) {
+
+  throw new Error(
+    "Franchigie NBA mancanti: " +
+    missing.join(", ")
+  );
+}
+
+return {
+  leagueId: [...leagues][0],
+  teams,
+  conflicts: conflicts.filter(
+    name => official.has(name)
+  ),
+  excluded
+};
 }
 // V148 - NBA SCORE CONVERTER
 
