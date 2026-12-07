@@ -4737,6 +4737,85 @@ if (archive.size > 0) {
     select.disabled = false;
   }
       }
+// V143 - MANUAL BASKET RECOVERY
+
+const recoveryBtn =
+  document.createElement("button");
+
+recoveryBtn.type = "button";
+recoveryBtn.className = "scan-button";
+
+recoveryBtn.textContent =
+  "🏀 RECUPERA STORICO BASKET";
+
+recoveryBtn.style.marginTop = "12px";
+
+byId("multiSeasonReport").before(
+  recoveryBtn
+);
+
+recoveryBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+  const search = byId("searchButton");
+  const ai = byId("aiAnalysis");
+
+  if (search.disabled || ai.disabled) {
+    return;
+  }
+
+  recoveryBtn.disabled = true;
+  search.disabled = true;
+  ai.disabled = true;
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    if (autoHistoryTask) {
+      await autoHistoryTask;
+    }
+
+    const status =
+      await API_CLIENT.getStatus();
+
+    const basket = status.sports?.find(
+      item => item.sport === "basketball"
+    );
+
+    if (!(basket?.remaining >= 10)) {
+      throw new Error(
+        "Budget API insufficiente"
+      );
+    }
+
+    out.textContent =
+      "Recupero storico Basket...";
+
+    const data =
+      await API_CLIENT.getSportArchive(
+        "basketball", 60, true, 3
+      );
+
+    out.textContent =
+      "BASKET RECOVERY V143\n\n" +
+      "Partite archiviate: " +
+      data.games.length +
+      "\nRichieste: " + data.requests +
+      "\nErrori: " + data.errors +
+      "\n\n" + data.report.join("\n");
+
+  } catch (error) {
+
+    out.textContent = error.message;
+
+  } finally {
+
+    recoveryBtn.disabled = false;
+    search.disabled = false;
+    ai.disabled = false;
+  }
+};
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
