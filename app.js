@@ -5339,6 +5339,153 @@ async function v148SaveNBAPage(
 
   return data;
 }
+// V148 - NBA HISTORY IMPORT BUTTON
+
+const nbaImportBtn =
+  document.createElement("button");
+
+nbaImportBtn.type = "button";
+nbaImportBtn.className = "scan-button";
+
+nbaImportBtn.textContent =
+  "🏀 IMPORTA STORICO NBA";
+
+nbaImportBtn.style.marginTop = "12px";
+
+const nbaSeasonSelect =
+  document.createElement("select");
+
+for (const year of ["2026", "2025"]) {
+
+  const option =
+    document.createElement("option");
+
+  option.value = year;
+
+  option.textContent =
+    year + "-" + (Number(year) + 1);
+
+  nbaSeasonSelect.append(option);
+}
+
+nbaSeasonSelect.setAttribute(
+  "aria-label", "Stagione NBA"
+);
+
+nbaTestBtn.after(
+  nbaSeasonSelect,
+  nbaImportBtn
+);
+
+nbaImportBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+  const year = nbaSeasonSelect.value;
+
+  nbaImportBtn.disabled = true;
+  nbaSeasonSelect.disabled = true;
+  nbaTestBtn.disabled = true;
+
+  try {
+
+    out.textContent =
+      "Controllo archivio NBA...";
+
+    const mapping =
+      await v148NbaTeamMap();
+
+    if (
+      mapping.teams.size < 30 ||
+      mapping.conflicts.length
+    ) {
+
+      throw new Error(
+        "Mapping da verificare: " +
+        mapping.teams.size +
+        " squadre, conflitti: " +
+        (mapping.conflicts.join(", ") ||
+        "nessuno")
+      );
+    }
+
+    const saved = await SMART_CACHE.load(
+      "nba_bdl_stage_v148_" + year
+    );
+
+    let data = saved?.data;
+
+    if (!data?.done) {
+
+      await API_CLIENT.restoreToken();
+
+      out.textContent =
+        "Recupero pagina NBA " +
+        ((data?.pages || 0) + 1) + "...";
+
+      const cursor =
+        data?.nextCursor ?? null;
+
+      const page =
+        await API_CLIENT.getNBAHistory(
+          year, cursor
+        );
+
+      data = await v148SaveNBAPage(
+        year, cursor, page, mapping
+      );
+    }
+
+    const quarters = data.games.filter(g =>
+      ["home", "away"].every(side =>
+        [1, 2, 3, 4].every(q =>
+          Number.isInteger(
+            g.scores?.[side]?.["quarter_" + q]
+          )
+        )
+      )
+    ).length;
+
+    out.textContent = [
+
+      "NBA HISTORICAL IMPORT V148",
+
+      "Stagione: " + year + "-" +
+        (Number(year) + 1),
+
+      "Squadre associate: " +
+        mapping.teams.size,
+
+      "Pagine salvate: " + data.pages,
+
+      "Partite salvate: " +
+        data.games.length,
+
+      "Partite con 4 quarti completi: " +
+        quarters,
+
+      "Risultati scartati: " +
+        data.rejected,
+
+      data.done
+        ? "Fine paginazione"
+        : "Pagina salvata. Prossima pagina disponibile.",
+
+      "Archivio di collaudo - non ancora attivo nel motore."
+
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NBA IMPORT: " + error.message;
+
+  } finally {
+
+    nbaImportBtn.disabled = false;
+    nbaSeasonSelect.disabled = false;
+    nbaTestBtn.disabled = false;
+  }
+};
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
