@@ -5098,6 +5098,139 @@ async function v148NbaTeamMap() {
     conflicts
   };
 }
+// V148 - NBA SCORE CONVERTER
+
+function v148ConvertNBA(game, mapping) {
+
+  const valid = n =>
+    Number.isInteger(n) && n >= 0;
+
+  if (
+    !game ||
+    !["2025", "2026"].includes(
+      String(game.season)
+    ) ||
+    !/^\d+$/.test(String(game.id)) ||
+    game.postponed ||
+    (
+      game.status_state
+        ? game.status_state !== "final"
+        : !/^Final\b/i.test(game.status || "")
+    )
+  ) return null;
+
+  const homeName =
+    game.home_team?.full_name;
+
+  const awayName =
+    game.visitor_team?.full_name;
+
+  const homeId = mapping.teams.get(
+    v148NbaName(homeName)
+  );
+
+  const awayId = mapping.teams.get(
+    v148NbaName(awayName)
+  );
+
+  const date = Date.parse(game.datetime);
+
+  if (
+    !homeId ||
+    !awayId ||
+    homeId === awayId ||
+    !Number.isFinite(date) ||
+    date >= Date.now()
+  ) return null;
+
+  const homeTotal = game.home_team_score;
+  const awayTotal = game.visitor_team_score;
+
+  if (
+    !valid(homeTotal) ||
+    !valid(awayTotal) ||
+    homeTotal === 0 ||
+    awayTotal === 0 ||
+    homeTotal === awayTotal
+  ) return null;
+
+  function scores(prefix, total) {
+
+    const q = [1, 2, 3, 4].map(
+      i => game[prefix + "_q" + i]
+    );
+
+    const ot = [1, 2, 3].map(
+      i => game[prefix + "_ot" + i]
+    );
+
+    const overtime = ot.reduce(
+      (sum, n) => sum + (valid(n) ? n : 0),
+      0
+    );
+
+    const complete =
+      q.every(valid) &&
+      ot.every(n => n == null || valid(n)) &&
+      q.reduce((a, b) => a + b, 0) +
+        overtime === total;
+
+    return {
+      total,
+      quarter_1: complete ? q[0] : null,
+      quarter_2: complete ? q[1] : null,
+      quarter_3: complete ? q[2] : null,
+      quarter_4: complete ? q[3] : null,
+      over_time: complete ? overtime : null
+    };
+  }
+
+  const home = scores("home", homeTotal);
+
+  const away = scores("visitor", awayTotal);
+
+  const overtime =
+    Number(game.period) > 4 ||
+    (home.over_time ?? 0) > 0 ||
+    (away.over_time ?? 0) > 0 ||
+    /OT/i.test(game.status || "");
+
+  const season = Number(game.season);
+
+  return {
+
+    id: "bdl_" + game.id,
+
+    source: "BALLDONTLIE",
+
+    date: new Date(date).toISOString(),
+
+    league: {
+      id: mapping.leagueId,
+      name: "NBA",
+      season: season + "-" + (season + 1)
+    },
+
+    teams: {
+      home: {
+        id: homeId,
+        name: homeName
+      },
+      away: {
+        id: awayId,
+        name: awayName
+      }
+    },
+
+    status: {
+      short: overtime ? "AOT" : "FT"
+    },
+
+    scores: { home, away },
+
+    nbaDate: game.date
+  };
+        }
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
