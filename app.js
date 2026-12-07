@@ -3816,7 +3816,71 @@ for (const match of availableMatches()) {
     }
   }
 }
+// V141 - BASKET DIAGNOSTIC GUARDIAN
 
+const basketDiagnostic = availableMatches()
+  .filter(match =>
+    match.sport === "basketball" &&
+    match.status === "scheduled" &&
+    Date.parse(match.date) > Date.now()
+  );
+
+let basketSufficient = 0;
+let basketModern = 0;
+let basketQuarterData = 0;
+let basketDynamicCount = 0;
+let basketTrendCount = 0;
+
+for (const match of basketDiagnostic) {
+
+  const a = match.basketAnalysis;
+
+  if (!a) continue;
+
+  if (
+    a.home?.last20?.marketSamples &&
+    a.away?.last20?.marketSamples
+  ) {
+    basketModern++;
+  }
+
+  if (!a.sufficientData) continue;
+
+  basketSufficient++;
+
+  const markets =
+    BASKET_ENGINE.dynamicMarkets(a);
+
+  basketDynamicCount += markets.length;
+
+  if (
+    markets.some(m =>
+      ["q1", "q2", "q3", "q4"]
+        .includes(m.type)
+    )
+  ) {
+    basketQuarterData++;
+  }
+
+  basketTrendCount +=
+    ANOMALY_DETECTOR.detect(match).length;
+}
+
+report.push(
+  "\n🏀 BASKET DIAGNOSTIC V141\n" +
+  "Partite future: " +
+  basketDiagnostic.length +
+  "\nAnalisi nuovo motore: " +
+  basketModern +
+  "\nStorico sufficiente: " +
+  basketSufficient +
+  "\nPartite con mercati quarti: " +
+  basketQuarterData +
+  "\nMercati dinamici esaminati: " +
+  basketDynamicCount +
+  "\nTendenze Basket rilevate: " +
+  basketTrendCount
+);
 report.push(
   "\nANOMALY DETECTOR 2.0\n" +
   "Partite con tendenze: " +
