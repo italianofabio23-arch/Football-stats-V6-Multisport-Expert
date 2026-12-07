@@ -358,7 +358,18 @@ return true;
 
       if (
 
-        i === 1 &&
+        // V143 - CONTROLLED HISTORY RECOVERY
+(
+  i === 1 ||
+  (
+    sport === "basketball" &&
+    Number.isInteger(backfillLimit) &&
+    backfillLimit > 0 &&
+    requests < Math.min(backfillLimit, 3) &&
+    errors === 0 &&
+    !hasCache
+  )
+) &&
 
         allowFetch &&
 
