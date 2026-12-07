@@ -258,7 +258,38 @@ scored: own.total,
 
     return {
       sample: rows.length,
+// V140 - BASKET MARKET DATA ENGINE
 
+marketSamples: {
+
+  scored: values("scored")
+    .filter(validScore),
+
+  conceded: values("conceded")
+    .filter(validScore),
+
+  total: values("total")
+    .filter(validScore),
+
+  firstHalf: values("firstHalf")
+    .filter(validScore),
+
+  secondHalf: values("secondHalf")
+    .filter(validScore),
+
+  totalQ1: values("totalQ1")
+    .filter(validScore),
+
+  totalQ2: values("totalQ2")
+    .filter(validScore),
+
+  totalQ3: values("totalQ3")
+    .filter(validScore),
+
+  totalQ4: values("totalQ4")
+    .filter(validScore)
+
+},
       ...Object.fromEntries(
         [70, 80, 90].flatMap(line => [
 
