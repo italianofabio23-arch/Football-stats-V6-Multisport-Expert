@@ -892,6 +892,44 @@ getNBAHistory: (season, cursor = null) => {
     "/api/nba/history?" + params.toString()
   );
 },
+    // V153 - NBA DAILY HISTORY CLIENT
+
+getNBARecent: (
+  season, from, to, cursor = null
+) => {
+
+  const year = String(season);
+
+  if (!["2025", "2026"].includes(year)) {
+    throw new Error(
+      "Stagione NBA non valida"
+    );
+  }
+
+  const params = new URLSearchParams({
+    season: year,
+    from: String(from),
+    to: String(to)
+  });
+
+  if (cursor !== null) {
+
+    if (!/^\d{1,15}$/.test(String(cursor))) {
+      throw new Error(
+        "Cursor NBA non valido"
+      );
+    }
+
+    params.set(
+      "cursor", String(cursor)
+    );
+  }
+
+  return request(
+    "/api/nba/history?" +
+    params.toString()
+  );
+},
     getGames,
     getBasketHistory,
     getBasketArchive,
