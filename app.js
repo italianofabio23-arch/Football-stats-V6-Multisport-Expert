@@ -5472,26 +5472,62 @@ nbaImportBtn.onclick = async () => {
 
     let data = saved?.data;
 
-    if (!data?.done) {
+    // V149 - NBA AUTOMATIC PAGINATION
 
-      await API_CLIENT.restoreToken();
+if (!data?.done) {
+
+  await API_CLIENT.restoreToken();
+
+  const pause = ms =>
+    new Promise(resolve =>
+      setTimeout(resolve, ms)
+    );
+
+  let importedPages = 0;
+
+  while (
+    !data?.done &&
+    importedPages < 20
+  ) {
+
+    const elapsed =
+      Date.now() - (data?.updatedAt || 0);
+
+    const delay =
+      Math.max(0, 16000 - elapsed);
+
+    if (delay > 0) {
 
       out.textContent =
-        "Recupero pagina NBA " +
-        ((data?.pages || 0) + 1) + "...";
+        "NBA: " +
+        (data?.games.length || 0) +
+        " partite salvate. " +
+        "Pausa protezione API...";
 
-      const cursor =
-        data?.nextCursor ?? null;
-
-      const page =
-        await API_CLIENT.getNBAHistory(
-          year, cursor
-        );
-
-      data = await v148SaveNBAPage(
-        year, cursor, page, mapping
-      );
+      await pause(delay);
     }
+
+    out.textContent =
+      "NBA: " +
+      (data?.games.length || 0) +
+      " partite salvate. Recupero pagina " +
+      ((data?.pages || 0) + 1) + "...";
+
+    const cursor =
+      data?.nextCursor ?? null;
+
+    const page =
+      await API_CLIENT.getNBAHistory(
+        year, cursor
+      );
+
+    data = await v148SaveNBAPage(
+      year, cursor, page, mapping
+    );
+
+    importedPages++;
+  }
+}
 
     const quarters = data.games.filter(g =>
       ["home", "away"].every(side =>
