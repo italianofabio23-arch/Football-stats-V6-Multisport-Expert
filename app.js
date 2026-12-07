@@ -4259,7 +4259,24 @@ async function collectAutoHistory() {
   );
 
   try {
+// V153 - NBA AUTO HISTORY CONNECTION
 
+let nbaAutoStatus;
+
+try {
+
+  nbaAutoStatus =
+    await v153UpdateNBA();
+
+} catch (error) {
+
+  nbaAutoStatus =
+    "NBA AUTO: " + error.message;
+
+  console.warn(
+    "NBA Auto History:", error
+  );
+}
     const archives =
       await API_CLIENT.getAllArchives(1);
 
@@ -4313,9 +4330,9 @@ async function collectAutoHistory() {
 
       " | " + report.join(" | ") +
 
-      " | Totale ieri: " + total +
-
-      " | Richieste: " + requests
+    " | Totale archivio: " + total +
+" | Richieste API-Sports: " + requests +
+" | " + nbaAutoStatus
     );
 
   } catch (error) {
