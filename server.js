@@ -282,7 +282,112 @@ const server = http.createServer(
           error: "Accesso non autorizzato"
         });
       }
+// V147 - BALLDONTLIE NBA CONNECTION
 
+if (url.pathname === "/api/nba/test") {
+
+  const nbaKey =
+    process.env.BALLDONTLIE_API_KEY;
+
+  if (!nbaKey) {
+
+    return sendJSON(res, 503, {
+      error: "Chiave BALLDONTLIE non configurata"
+    });
+  }
+
+  const cacheKey = "v147_nba_test";
+  const cached = readCache(cacheKey);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  try {
+
+    const target = new URL(
+      "https://api.balldontlie.io/v1/games"
+    );
+
+    target.searchParams.append(
+      "seasons[]", "2025"
+    );
+
+    target.searchParams.set(
+      "per_page", "5"
+    );
+
+    const response = await fetch(target, {
+
+      headers: {
+        Authorization: nbaKey
+      },
+
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!response.ok) {
+
+      return sendJSON(res, response.status, {
+        error: "BALLDONTLIE HTTP " +
+          response.status
+      });
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.data)) {
+
+      throw new Error(
+        "Risposta NBA non valida"
+      );
+    }
+
+    const games = data.data.filter(g =>
+      !g.postponed &&
+      (
+        g.status_state === "final" ||
+        /^Final\b/i.test(g.status || "")
+      ) &&
+      Number.isFinite(g.home_team_score) &&
+      Number.isFinite(g.visitor_team_score)
+    );
+
+    const quarterFields = [
+      "home_q1", "home_q2",
+      "home_q3", "home_q4",
+      "visitor_q1", "visitor_q2",
+      "visitor_q3", "visitor_q4"
+    ];
+
+    const quarters = games.filter(g =>
+      quarterFields.every(k =>
+        Number.isInteger(g[k]) &&
+        g[k] >= 0
+      )
+    );
+
+    const result = {
+      connected: true,
+      source: "BALLDONTLIE",
+      season: "2025-2026",
+      received: data.data.length,
+      completed: games.length,
+      withQuarters: quarters.length,
+      nextCursor: data.meta?.next_cursor ?? null
+    };
+
+    writeCache(cacheKey, result);
+
+    return sendJSON(res, 200, result);
+
+  } catch (error) {
+
+    return sendJSON(res, 503, {
+      error: "Connessione NBA non disponibile"
+    });
+  }
+}
       // V144 - REAL API BUDGET CHECK
 
 if (url.pathname === "/api/status") {
