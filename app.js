@@ -4912,6 +4912,69 @@ if (basket.remaining < 10) {
     ai.disabled = false;
   }
 };
+// V147 - NBA API TEST BUTTON
+
+const nbaTestBtn =
+  document.createElement("button");
+
+nbaTestBtn.type = "button";
+nbaTestBtn.className = "scan-button";
+
+nbaTestBtn.textContent =
+  "🏀 TEST NBA API";
+
+nbaTestBtn.style.marginTop = "12px";
+
+byId("multiSeasonReport").before(
+  nbaTestBtn
+);
+
+nbaTestBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  nbaTestBtn.disabled = true;
+
+  out.textContent =
+    "Connessione BALLDONTLIE...";
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    const data =
+      await API_CLIENT.testNBA();
+
+    if (data.connected !== true) {
+
+      throw new Error(
+        "Connessione NBA non confermata"
+      );
+    }
+
+    out.textContent =
+      "NBA DUAL API V147\n\n" +
+      "Connessione: OK\n" +
+      "Fonte: " + data.source +
+      "\nStagione: " + data.season +
+      "\nPartite ricevute: " +
+      data.received +
+      "\nPartite concluse: " +
+      data.completed +
+      "\nPartite con dati quarti: " +
+      data.withQuarters +
+      "\n\nTEST COMPLETATO";
+
+  } catch (error) {
+
+    out.textContent =
+      "NBA API: " + error.message;
+
+  } finally {
+
+    nbaTestBtn.disabled = false;
+  }
+};
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
