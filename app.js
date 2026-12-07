@@ -3865,7 +3865,70 @@ for (const match of basketDiagnostic) {
   basketTrendCount +=
     ANOMALY_DETECTOR.detect(match).length;
 }
+// V145 - NBA RECENT HISTORY GUARDIAN
 
+const nbaNow = Date.now();
+
+const nbaHistory = BASKET_ENGINE
+  .prepareHistory(history, nbaNow)
+  .filter(game =>
+    String(game.league?.name)
+      .trim().toUpperCase() === "NBA"
+  );
+
+const nbaRecent = nbaHistory.filter(game =>
+  Date.parse(game.date) >=
+    nbaNow - 60 * 86400000
+);
+
+const nbaUpcoming = basketDiagnostic
+  .filter(match =>
+    String(match.league)
+      .trim().toUpperCase() === "NBA"
+  );
+
+let nbaReady = 0;
+
+const nbaDetails = [];
+
+for (const match of nbaUpcoming) {
+
+  const a = BASKET_ENGINE.analyze(
+    match, nbaRecent
+  );
+
+  const homeN =
+    a?.home?.last20?.sample || 0;
+
+  const awayN =
+    a?.away?.last20?.sample || 0;
+
+  if (a?.sufficientData) {
+    nbaReady++;
+  }
+
+  nbaDetails.push(
+    match.home + " vs " + match.away +
+    "\nStorico recente: " +
+    homeN + "/20 - " +
+    awayN + "/20"
+  );
+}
+
+report.push(
+  "\n🏀 NBA HISTORY GUARDIAN V145\n" +
+  "Archivio NBA totale: " +
+  nbaHistory.length +
+  "\nRisultati ultimi 60 giorni: " +
+  nbaRecent.length +
+  "\nRisultati meno recenti: " +
+  (nbaHistory.length - nbaRecent.length) +
+  "\nPartite NBA future: " +
+  nbaUpcoming.length +
+  "\nStorico recente sufficiente: " +
+  nbaReady +
+  "\n\n" + nbaDetails.join("\n\n")
+);
 report.push(
   "\n🏀 BASKET DIAGNOSTIC V141\n" +
   "Partite future: " +
