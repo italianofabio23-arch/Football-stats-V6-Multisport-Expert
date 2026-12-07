@@ -728,6 +728,37 @@ i === 1 &&
     getStatus,
     // V147 - NBA API TEST
 testNBA: () => request("/api/nba/test"),
+    // V148 - NBA HISTORY CLIENT
+
+getNBAHistory: (season, cursor = null) => {
+
+  const year = String(season);
+
+  if (!["2025", "2026"].includes(year)) {
+    throw new Error(
+      "Stagione NBA non valida"
+    );
+  }
+
+  const params = new URLSearchParams({
+    season: year
+  });
+
+  if (cursor !== null) {
+
+    if (!/^\d{1,15}$/.test(String(cursor))) {
+      throw new Error(
+        "Cursor NBA non valido"
+      );
+    }
+
+    params.set("cursor", String(cursor));
+  }
+
+  return request(
+    "/api/nba/history?" + params.toString()
+  );
+},
     getGames,
     getBasketHistory,
     getBasketArchive,
