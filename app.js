@@ -4650,11 +4650,16 @@ async function runMultiSeasonLearning(btn) {
     }
 
     
-// SMART LEARNING 3.0
-// Stagioni storiche piano gratuito
+// V142 - NBA RECENT HISTORY
 
-const historicalSeason =
-  season.includes("-")
+const isNBA =
+  sport === "basketball" &&
+  select.options[select.selectedIndex]
+    ?.textContent.startsWith("Basket - NBA - ");
+
+const historicalSeason = isNBA
+  ? season
+  : season.includes("-")
     ? "2023-2024"
     : "2024";
 
