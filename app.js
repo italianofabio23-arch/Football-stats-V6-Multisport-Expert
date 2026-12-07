@@ -3488,12 +3488,31 @@ async function runBasketAnalysis() {
 
     for (const match of matches) {
 
-      const games = history.filter(game =>
-  String(game.league?.id) ===
-  String(match.leagueId) &&
-  Number.isFinite(new Date(game.date).getTime()) &&
-  new Date(game.date).getTime() < Date.now()
-);
+      // V146 - NBA RECENT FORM PROTECTION
+
+const isNBA = String(match.league)
+  .trim().toUpperCase() === "NBA";
+
+const now = Date.now();
+
+const recentCutoff =
+  now - 60 * 86400000;
+
+const games = history.filter(game => {
+
+  const playedAt = Date.parse(game.date);
+
+  return (
+    String(game.league?.id) ===
+      String(match.leagueId) &&
+
+    Number.isFinite(playedAt) &&
+
+    playedAt < now &&
+
+    (!isNBA || playedAt >= recentCutoff)
+  );
+});
 
      try {
 
