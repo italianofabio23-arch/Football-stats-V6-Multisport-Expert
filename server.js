@@ -422,9 +422,50 @@ if (url.pathname === "/api/nba/history") {
     });
   }
 
-  const cacheKey =
-    "nba_v148_" + season + "_" +
-    (cursor ?? "first");
+  // V153 - NBA INCREMENTAL HISTORY
+
+const from = url.searchParams.get("from");
+const to = url.searchParams.get("to");
+
+const day = value => {
+
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value || "")
+  ) return NaN;
+
+  const time =
+    Date.parse(value + "T00:00:00Z");
+
+  return Number.isFinite(time) &&
+    new Date(time).toISOString()
+      .slice(0, 10) === value
+    ? time : NaN;
+};
+
+if (from !== null || to !== null) {
+
+  const start = day(from);
+  const end = day(to);
+
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    end < start ||
+    end - start > 6 * 86400000 ||
+    to > new Date().toISOString().slice(0, 10)
+  ) {
+
+    return sendJSON(res, 400, {
+      error: "Intervallo NBA non valido"
+    });
+  }
+}
+
+const cacheKey =
+  "nba_v148_" + season + "_" +
+  (from ?? "all") + "_" +
+  (to ?? "all") + "_" +
+  (cursor ?? "first");
 
   const cached = readCache(cacheKey);
 
@@ -458,7 +499,18 @@ if (url.pathname === "/api/nba/history") {
     target.searchParams.set(
       "per_page", "100"
     );
+// V153 - NBA DATE FILTER
 
+if (from !== null) {
+
+  target.searchParams.set(
+    "start_date", from
+  );
+
+  target.searchParams.set(
+    "end_date", to
+  );
+}
     if (cursor !== null) {
       target.searchParams.set(
         "cursor", cursor
