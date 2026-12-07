@@ -61,7 +61,28 @@ const ANTI_FALSE = (() => {
 
     const home = analysis.home.last20;
     const away = analysis.away.last20;
+// V140 - BASKET DYNAMIC SETTLEMENT
 
+if (
+  analysis.sport === "basketball" &&
+  String(key).startsWith("b140_")
+) {
+
+  const market =
+    BASKET_ENGINE.marketDefinition(key);
+
+  if (!market) return null;
+
+  const side = market.type === "away"
+    ? "away"
+    : "home";
+
+  return BASKET_ENGINE.marketFrequency(
+    side === "away" ? away : home,
+    key,
+    side
+  );
+}
     if (key === "homeWinner") {
       return home.winRate;
     }
