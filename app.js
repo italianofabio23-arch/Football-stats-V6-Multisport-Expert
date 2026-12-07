@@ -4777,7 +4777,7 @@ recoveryBtn.onclick = async () => {
     }
 
     const status =
-      await API_CLIENT.getStatus();
+      await API_CLIENT.getStatus("basketball");
 
     const basket = status.sports?.find(
       item => item.sport === "basketball"
