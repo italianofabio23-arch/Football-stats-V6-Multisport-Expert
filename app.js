@@ -5580,6 +5580,208 @@ if (!data?.done) {
     nbaTestBtn.disabled = false;
   }
 };
+// V150 - NBA HISTORY VALIDATOR
+
+function v150ValidateNBA(g, year, mapping) {
+
+  const valid = n =>
+    Number.isInteger(n) && n >= 0;
+
+  if (
+    !g ||
+    g.source !== "BALLDONTLIE" ||
+    !/^bdl_\d+$/.test(String(g.id)) ||
+    g.league?.season !==
+      year + "-" + (Number(year) + 1) ||
+    String(g.league?.id) !==
+      String(mapping.leagueId) ||
+    !["FT", "AOT"].includes(g.status?.short)
+  ) return "invalid";
+
+  for (const side of ["home", "away"]) {
+
+    const t = g.teams?.[side];
+
+    const id = mapping.teams.get(
+      v148NbaName(t?.name)
+    );
+
+    if (!id || id !== String(t?.id)) {
+      return "invalid";
+    }
+
+    const s = g.scores?.[side];
+
+    const q = [1, 2, 3, 4].map(
+      i => s?.["quarter_" + i]
+    );
+
+    if (
+      !valid(s?.total) ||
+      s.total === 0 ||
+      !q.every(valid) ||
+      !valid(s.over_time) ||
+      q.reduce((a, b) => a + b, 0) +
+        s.over_time !== s.total
+    ) return "invalid";
+  }
+
+  if (
+    String(g.teams.home.id) ===
+      String(g.teams.away.id) ||
+    g.scores.home.total ===
+      g.scores.away.total
+  ) return "invalid";
+
+  const time = Date.parse(g.date);
+
+  const day =
+    String(g.nbaDate || "").slice(0, 10);
+
+  const dayTime =
+    Date.parse(day + "T00:00:00Z");
+
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    !Number.isFinite(time) ||
+    time >= Date.now() ||
+    !Number.isFinite(dayTime) ||
+    Math.abs(time - dayTime) >
+      48 * 3600000 ||
+    day >= (Number(year) + 1) + "-07-01"
+  ) return "invalid";
+
+  const start = year === "2025"
+    ? "2025-10-21"
+    : "2026-10-20";
+
+  if (day < start) return "preseason";
+
+  return "valid";
+}
+
+const nbaValidateBtn =
+  document.createElement("button");
+
+nbaValidateBtn.type = "button";
+nbaValidateBtn.className = "scan-button";
+
+nbaValidateBtn.textContent =
+  "✅ VALIDA STORICO NBA";
+
+nbaValidateBtn.style.marginTop = "12px";
+
+nbaImportBtn.after(nbaValidateBtn);
+
+nbaValidateBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  if (nbaImportBtn.disabled) return;
+
+  nbaValidateBtn.disabled = true;
+  nbaImportBtn.disabled = true;
+
+  try {
+
+    const mapping =
+      await v148NbaTeamMap();
+
+    const lines = [
+      "NBA HISTORY VALIDATOR V150"
+    ];
+
+    for (const year of ["2025", "2026"]) {
+
+      const saved = await SMART_CACHE.load(
+        "nba_bdl_stage_v148_" + year
+      );
+
+      const data = saved?.data;
+
+      if (
+        !data?.done ||
+        !Array.isArray(data.games)
+      ) {
+        throw new Error(
+          "Archivio incompleto: " + year
+        );
+      }
+
+      const games = new Map();
+
+      let invalid = 0;
+      let preseason = 0;
+      let duplicate = 0;
+
+      for (const g of data.games) {
+
+        const check =
+          v150ValidateNBA(g, year, mapping);
+
+        if (check === "invalid") {
+          invalid++;
+          continue;
+        }
+
+        if (check === "preseason") {
+          preseason++;
+          continue;
+        }
+
+        const key = [
+          g.nbaDate.slice(0, 10),
+          g.teams.home.id,
+          g.teams.away.id
+        ].join("|");
+
+        if (games.has(key)) {
+          duplicate++;
+          continue;
+        }
+
+        games.set(key, g);
+      }
+
+      const accepted = [...games.values()];
+
+      await SMART_CACHE.save(
+        "nba_bdl_valid_v150_" + year,
+        {
+          sport: "basketball",
+          season: year,
+          games: accepted,
+          source: "BALLDONTLIE",
+          validatedAt: Date.now()
+        }
+      );
+
+      lines.push(
+        "",
+        year + "-" + (Number(year) + 1),
+        "Controllate: " + data.games.length,
+        "Valide: " + accepted.length,
+        "Precampionato: " + preseason,
+        "Incoerenti: " + invalid,
+        "Duplicati: " + duplicate
+      );
+    }
+
+    out.textContent =
+      lines.join("\n") +
+      "\n\nVALIDAZIONE COMPLETATA";
+
+  } catch (error) {
+
+    out.textContent =
+      "NBA VALIDATOR: " + error.message;
+
+  } finally {
+
+    nbaValidateBtn.disabled = false;
+    nbaImportBtn.disabled = false;
+  }
+};
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
