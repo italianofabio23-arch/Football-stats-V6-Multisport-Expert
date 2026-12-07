@@ -283,12 +283,75 @@ const server = http.createServer(
         });
       }
 
-      if (url.pathname === "/api/status") {
+      // V144 - REAL API BUDGET CHECK
 
-        return sendJSON(res, 200, {
-          sports: guardian.getAllStatus()
-        });
+if (url.pathname === "/api/status") {
+
+  const sport = url.searchParams.get("refresh");
+
+  if (sport === "basketball") {
+
+    try {
+
+      const response =
+        await guardian.guardedRequest(
+          sport,
+          () => fetch(
+            HOSTS[sport] + "/status",
+            {
+              headers: {
+                "x-apisports-key": API_KEY
+              },
+              signal: AbortSignal.timeout(15000)
+            }
+          )
+        );
+
+      if (!response.ok) {
+        throw new Error("Status API non disponibile");
       }
+
+      const data = await response.json();
+
+      const usage = data.response?.requests;
+
+      const limit = usage?.limit_day;
+      const used = usage?.current;
+
+      if (
+        Number.isInteger(limit) &&
+        Number.isInteger(used) &&
+        limit > 0 &&
+        used >= 0
+      ) {
+
+        guardian.updateQuota(
+          sport,
+          new Headers({
+            "x-ratelimit-requests-limit":
+              String(limit),
+
+            "x-ratelimit-requests-remaining":
+              String(Math.max(0, limit - used))
+          })
+        );
+
+      } else {
+        throw new Error("Budget non disponibile");
+      }
+
+    } catch (error) {
+
+      return sendJSON(res, 503, {
+        error: "Verifica budget Basket non riuscita"
+      });
+    }
+  }
+
+  return sendJSON(res, 200, {
+    sports: guardian.getAllStatus()
+  });
+}
 
       if (url.pathname === "/api/games") {
 
