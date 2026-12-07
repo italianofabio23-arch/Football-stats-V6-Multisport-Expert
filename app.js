@@ -4658,7 +4658,7 @@ const isNBA =
     ?.textContent.startsWith("Basket - NBA - ");
 
 const historicalSeason = isNBA
-  ? "2024-2025"
+  ? "2025-2026"
   : season.includes("-")
     ? "2023-2024"
     : "2024";
