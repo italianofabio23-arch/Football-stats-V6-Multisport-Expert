@@ -4783,11 +4783,25 @@ recoveryBtn.onclick = async () => {
       item => item.sport === "basketball"
     );
 
-    if (!(basket?.remaining >= 10)) {
-      throw new Error(
-        "Budget API insufficiente"
-      );
-    }
+    // V143.1 - API BUDGET DIAGNOSTIC
+
+if (Array.isArray(status.sports)) {
+  renderApiStatus(status.sports);
+}
+
+if (!Number.isFinite(basket?.remaining)) {
+  throw new Error(
+    "API BASKET: budget non verificabile."
+  );
+}
+
+if (basket.remaining < 10) {
+  throw new Error(
+    "API BASKET: " +
+    basket.remaining +
+    " chiamate residue. Recupero sospeso."
+  );
+}
 
     out.textContent =
       "Recupero storico Basket...";
