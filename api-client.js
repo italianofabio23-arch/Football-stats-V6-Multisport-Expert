@@ -198,10 +198,16 @@ return true;
   }
 
   
-  async function getStatus() {
+  // V144 - REAL BUDGET CONNECTION
 
-    const data =
-      await request("/api/status");
+async function getStatus(refresh = null) {
+
+  const endpoint =
+    refresh === "basketball"
+      ? "/api/status?refresh=basketball"
+      : "/api/status";
+
+  const data = await request(endpoint);
 
     if (Array.isArray(data.sports)) {
 
