@@ -274,7 +274,8 @@ return true;
   async function getSportArchive(
     sport,
         days = 60,
-    allowFetch = true
+    allowFetch = true,
+backfillLimit = 0
   ) {
 
     if (!SPORTS.includes(sport)) {
