@@ -450,12 +450,81 @@ if (
     };
   }
 
-  async function getStats() {
+  // V154 - SEGMENTED OBSERVED RESULTS
 
-    return summarize(
-      await load()
-    );
+async function getStats() {
+
+  const records = await load();
+
+  const families = {
+    basketDynamic: [],
+    basketLegacy: [],
+    hockey: [],
+    baseball: [],
+    other: []
+  };
+
+  const byLeague = new Map();
+
+  for (const record of records) {
+
+    const family =
+      record.sport === "basketball"
+        ? (
+          String(record.marketKey)
+            .startsWith("b140_")
+          ? "basketDynamic"
+          : "basketLegacy"
+        )
+        : (
+          ["hockey", "baseball"]
+            .includes(record.sport)
+          ? record.sport
+          : "other"
+        );
+
+    families[family].push(record);
+
+    const leagueId =
+      String(record.leagueId ?? "ND");
+
+    const key =
+      family + "|" + leagueId;
+
+    if (!byLeague.has(key)) {
+
+      byLeague.set(key, {
+        family,
+        leagueId,
+        records: []
+      });
+    }
+
+    byLeague.get(key)
+      .records.push(record);
   }
+
+  return {
+
+    ...summarize(records),
+
+    families: Object.fromEntries(
+      Object.entries(families).map(
+        ([key, list]) =>
+          [key, summarize(list)]
+      )
+    ),
+
+    leagues: Array.from(
+      byLeague.values(),
+      group => ({
+        family: group.family,
+        leagueId: group.leagueId,
+        ...summarize(group.records)
+      })
+    )
+  };
+}
 
   return Object.freeze({
 
