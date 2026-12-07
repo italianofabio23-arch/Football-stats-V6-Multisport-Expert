@@ -475,12 +475,159 @@ restHours: {
     return teamHistory(direct, homeId);
   }
 
-  return Object.freeze({
-    analyze,
-    summarize,
-    prepareHistory,
-    frequency
-  });
+  // V140 - DYNAMIC BASKET MARKETS
+
+const MARKET_TYPES = {
+  home: ["scored", "conceded", 5,
+    "Punti casa"],
+
+  away: ["conceded", "scored", 5,
+    "Punti ospite"],
+
+  total: ["total", "total", 5,
+    "Totale partita"],
+
+  h1: ["firstHalf", "firstHalf", 5,
+    "Totale 1T"],
+
+  h2: ["secondHalf", "secondHalf", 5,
+    "Totale 2T"],
+
+  q1: ["totalQ1", "totalQ1", 2,
+    "Totale 1° quarto"],
+
+  q2: ["totalQ2", "totalQ2", 2,
+    "Totale 2° quarto"],
+
+  q3: ["totalQ3", "totalQ3", 2,
+    "Totale 3° quarto"],
+
+  q4: ["totalQ4", "totalQ4", 2,
+    "Totale 4° quarto"]
+};
+
+function marketDefinition(key) {
+
+  const parts = String(key).match(
+    /^b140_(home|away|total|h1|h2|q1|q2|q3|q4)_(over|under)_(\d+)$/
+  );
+
+  if (!parts) return null;
+
+  const [, type, direction, number] = parts;
+
+  const config = MARKET_TYPES[type];
+
+  const line = Number(number) + 0.5;
+
+  return {
+    key,
+    type,
+    direction,
+    line,
+    homeField: config[0],
+    awayField: config[1],
+    group: "basket_" + type,
+    label: config[3] + " " +
+      (direction === "over" ? "Over " : "Under ") +
+      line
+  };
+}
+
+function marketFrequency(
+  summary, key, side = "home"
+) {
+
+  const market = marketDefinition(key);
+
+  if (!market) return null;
+
+  const field = side === "away"
+    ? market.awayField
+    : market.homeField;
+
+  const samples =
+    summary?.marketSamples?.[field];
+
+  if (!Array.isArray(samples)) return null;
+
+  return frequency(
+    samples,
+    value => market.direction === "over"
+      ? value > market.line
+      : value < market.line
+  );
+}
+
+function dynamicMarkets(analysis) {
+
+  const markets = [];
+
+  for (const [type, config] of
+    Object.entries(MARKET_TYPES)) {
+
+    const [homeField, awayField, step] =
+      config;
+
+    const home =
+      analysis.home?.last20
+        ?.marketSamples?.[homeField] || [];
+
+    const away =
+      analysis.away?.last20
+        ?.marketSamples?.[awayField] || [];
+
+    if (
+      home.length < MIN_SAMPLE ||
+      away.length < MIN_SAMPLE
+    ) continue;
+
+    const center =
+      (average(home) + average(away)) / 2;
+
+    const base =
+      Math.round(center / step) * step;
+
+    for (const offset of [-step, 0, step]) {
+
+      const number = base + offset;
+
+      if (number <= 0) continue;
+
+      for (const direction of
+        ["over", "under"]) {
+
+        const key = [
+          "b140",
+          type,
+          direction,
+          number
+        ].join("_");
+
+        const market = marketDefinition(key);
+
+        markets.push({
+          ...market,
+          center,
+          distance:
+            Math.abs(market.line - center)
+        });
+      }
+    }
+  }
+
+  return markets;
+}
+
+return Object.freeze({
+  analyze,
+  summarize,
+  prepareHistory,
+  frequency,
+  marketDefinition,
+  marketFrequency,
+  dynamicMarkets
+});
 
 })();
         
