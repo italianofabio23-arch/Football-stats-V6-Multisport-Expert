@@ -667,7 +667,63 @@ i === 1 &&
         error
       );
     }
+// V151 - NBA VALIDATED ARCHIVE
 
+for (const year of ["2025", "2026"]) {
+
+  try {
+
+    const saved = await SMART_CACHE.load(
+      "nba_bdl_valid_v150_" + year
+    );
+
+    const data = saved?.data;
+
+    if (
+      data?.source !== "BALLDONTLIE" ||
+      data.sport !== "basketball" ||
+      data.season !== year ||
+      !Number.isFinite(data.validatedAt) ||
+      !Array.isArray(data.games)
+    ) continue;
+
+    const games = data.games.filter(g =>
+
+      g?.source === "BALLDONTLIE" &&
+
+      /^bdl_\d+$/.test(String(g.id)) &&
+
+      g.league?.season ===
+        year + "-" + (Number(year) + 1) &&
+
+      String(g.league?.name)
+        .trim().toUpperCase() === "NBA" &&
+
+      ["FT", "AOT"].includes(
+        g.status?.short
+      )
+    );
+
+    seasons.push({
+      ...data,
+      games
+    });
+
+    console.info(
+      "V151 NBA validata:",
+      year,
+      games.length
+    );
+
+  } catch (error) {
+
+    console.warn(
+      "V151 archivio NBA:",
+      year,
+      error.message
+    );
+  }
+}
     for (const sport of SPORTS) {
 
       const recent =
