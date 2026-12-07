@@ -365,18 +365,9 @@ backfillLimit = 0
 
       if (
 
-        // V143 - CONTROLLED HISTORY RECOVERY
-(
-  i === 1 ||
-  (
-    sport === "basketball" &&
-    Number.isInteger(backfillLimit) &&
-    backfillLimit > 0 &&
-    requests < Math.min(backfillLimit, 3) &&
-    errors === 0 &&
-    !hasCache
-  )
-) &&
+        // V145 - FREE PLAN HISTORY PROTECTION
+
+i === 1 &&
 
         allowFetch &&
 
