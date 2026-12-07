@@ -54,17 +54,35 @@ const ANOMALY_DETECTOR = (() => {
     const awayKey =
       market.awayKey || market.key;
 
-    const h20 =
-      home.last20?.[homeKey];
+    // V140 - DYNAMIC MARKET FREQUENCY
 
-    const a20 =
-      away.last20?.[awayKey];
+const dynamic =
+  analysis.sport === "basketball" &&
+  market.key.startsWith("b140_");
 
-    const h5 =
-      home.last5?.[homeKey];
+const h20 = dynamic
+  ? BASKET_ENGINE.marketFrequency(
+      home.last20, market.key, "home"
+    )
+  : home.last20?.[homeKey];
 
-    const a5 =
-      away.last5?.[awayKey];
+const a20 = dynamic
+  ? BASKET_ENGINE.marketFrequency(
+      away.last20, market.key, "away"
+    )
+  : away.last20?.[awayKey];
+
+const h5 = dynamic
+  ? BASKET_ENGINE.marketFrequency(
+      home.last5, market.key, "home"
+    )
+  : home.last5?.[homeKey];
+
+const a5 = dynamic
+  ? BASKET_ENGINE.marketFrequency(
+      away.last5, market.key, "away"
+    )
+  : away.last5?.[awayKey];
     
 
     if (
@@ -313,7 +331,7 @@ const ANOMALY_DETECTOR = (() => {
     
     const teamLines = {
 
-      basketball: [70, 80, 90],
+      basketball: [],
 
       hockey: [2, 3],
 
@@ -434,7 +452,11 @@ const ANOMALY_DETECTOR = (() => {
 
       ...(MARKETS[match.sport] || []),
 
-      ...teamMarkets,
+    ...teamMarkets,
+
+...(match.sport === "basketball"
+  ? BASKET_ENGINE.dynamicMarkets(analysis)
+  : []),
 
       ...winnerMarkets
 
