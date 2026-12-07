@@ -726,6 +726,8 @@ i === 1 &&
     restoreToken,
     clearToken,
     getStatus,
+    // V147 - NBA API TEST
+testNBA: () => request("/api/nba/test"),
     getGames,
     getBasketHistory,
     getBasketArchive,
