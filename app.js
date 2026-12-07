@@ -5231,6 +5231,114 @@ function v148ConvertNBA(game, mapping) {
     nbaDate: game.date
   };
         }
+// V148 - NBA PERSISTENT STAGING
+
+async function v148SaveNBAPage(
+  season, cursor, page, mapping
+) {
+
+  const year = String(season);
+
+  if (!["2025", "2026"].includes(year)) {
+    throw new Error(
+      "Stagione NBA non valida"
+    );
+  }
+
+  const key =
+    "nba_bdl_stage_v148_" + year;
+
+  const saved =
+    await SMART_CACHE.load(key);
+
+  const old = saved?.data || {
+    season: year,
+    games: [],
+    nextCursor: null,
+    cursors: [],
+    pages: 0,
+    rejected: 0,
+    done: false
+  };
+
+  const current =
+    cursor == null ? null : String(cursor);
+
+  const next =
+    page?.nextCursor == null
+      ? null
+      : String(page.nextCursor);
+
+  if (
+    old.done ||
+    old.nextCursor !== current
+  ) {
+    throw new Error(
+      "Pagina NBA gia elaborata o fuori sequenza"
+    );
+  }
+
+  if (
+    page?.source !== "BALLDONTLIE" ||
+    String(page.season) !== year ||
+    !Array.isArray(page.games) ||
+    page.completed !== page.games.length ||
+    page.games.length > 100
+  ) {
+    throw new Error(
+      "Pagina NBA non valida"
+    );
+  }
+
+  if (
+    next !== null &&
+    (
+      !/^\d{1,15}$/.test(next) ||
+      next === current ||
+      old.cursors.includes(next)
+    )
+  ) {
+    throw new Error(
+      "Paginazione NBA incoerente"
+    );
+  }
+
+  const games = new Map(
+    old.games.map(
+      g => [String(g.id), g]
+    )
+  );
+
+  let rejected = 0;
+
+  for (const raw of page.games) {
+
+    const game =
+      v148ConvertNBA(raw, mapping);
+
+    if (!game) {
+      rejected++;
+      continue;
+    }
+
+    games.set(String(game.id), game);
+  }
+
+  const data = {
+    ...old,
+    games: [...games.values()],
+    nextCursor: next,
+    cursors: [...old.cursors, current],
+    pages: old.pages + 1,
+    rejected: old.rejected + rejected,
+    done: next === null,
+    updatedAt: Date.now()
+  };
+
+  await SMART_CACHE.save(key, data);
+
+  return data;
+}
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
