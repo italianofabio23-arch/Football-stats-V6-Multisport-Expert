@@ -132,10 +132,17 @@ for (const target of group) {
           ) continue;
 
           const cutoff =
+  Math.floor(kickoff / DAY) * DAY - DAY;
 
-            Math.floor(kickoff / DAY) *
+// V152 - NBA RECENT FORM BACKTEST
 
-            DAY - DAY;
+const isNBA =
+  sport === "basketball" &&
+  String(match.league)
+    .trim().toUpperCase() === "NBA";
+
+const recentStart =
+  kickoff - 60 * DAY;
 
           const previous = group.filter(
             entry => {
@@ -145,8 +152,12 @@ for (const target of group) {
                   entry.game.date
                 );
 
-              if (date >= cutoff) {
-                return false;
+              if (
+  !Number.isFinite(date) ||
+  date >= cutoff ||
+  (isNBA && date < recentStart)
+) {
+  return false;
               }
 
               const homeId =
