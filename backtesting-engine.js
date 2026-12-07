@@ -384,6 +384,78 @@ validationPhase:
             );
           }
         }
+        // V140 - DYNAMIC BASKET LEAGUE BASELINE
+
+if (sport === "basketball" && group.length) {
+
+  const leagueId =
+    String(group[0].match.leagueId);
+
+  const keys = [...new Set(records
+    .filter(r =>
+      r.sport === sport &&
+      String(r.leagueId) === leagueId &&
+      r.marketKey.startsWith("b140_")
+    )
+    .map(r => r.marketKey))];
+
+  stats.baseline ??= {};
+
+  if (keys.length) {
+
+    for (const {game, match} of group) {
+
+      const kickoff = Date.parse(game.date);
+
+      if (!Number.isFinite(kickoff)) continue;
+
+      const outcome = engine.analyze({
+        ...match,
+        date: new Date(kickoff + 1)
+          .toISOString()
+      }, [game]);
+
+      if (!outcome) continue;
+
+      const phase = kickoff >= validationStart
+        ? "holdout"
+        : "training";
+
+      for (const key of keys) {
+
+        const value = ANTI_FALSE.getFrequency(
+          outcome, key
+        );
+
+        if (
+          value?.sample !== 1 ||
+          ![0, 1].includes(value.hits)
+        ) continue;
+
+        const id = leagueId + "|" + key;
+
+        const base = stats.baseline[id] ??= {
+          sample: 0,
+          hits: 0,
+          training: {
+            sample: 0,
+            hits: 0
+          },
+          holdout: {
+            sample: 0,
+            hits: 0
+          }
+        };
+
+        base.sample++;
+        base.hits += value.hits;
+
+        base[phase].sample++;
+        base[phase].hits += value.hits;
+      }
+    }
+  }
+    }
       }
     }
 const leagueMarkets = {};
