@@ -5782,6 +5782,205 @@ nbaValidateBtn.onclick = async () => {
     nbaImportBtn.disabled = false;
   }
 };
+// V153 - NBA DAILY HISTORY ENGINE
+
+async function v153UpdateNBA() {
+
+  const year = "2026";
+
+  const key =
+    "nba_bdl_daily_v153_" + year;
+
+  const base = (await SMART_CACHE.load(
+    "nba_bdl_valid_v150_" + year
+  ))?.data;
+
+  if (
+    !Array.isArray(base?.games) ||
+    !base.games.length
+  ) {
+    return "NBA AUTO: valida prima lo storico";
+  }
+
+  const old =
+    (await SMART_CACHE.load(key))?.data || {};
+
+  const DAY = 86400000;
+
+  const iso = time =>
+    new Date(time).toISOString().slice(0, 10);
+
+  const parts = new Intl.DateTimeFormat(
+    "en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }
+  ).formatToParts(new Date());
+
+  const part = name =>
+    parts.find(p => p.type === name).value;
+
+  const today =
+    part("year") + "-" +
+    part("month") + "-" +
+    part("day");
+
+  const end =
+    Date.parse(today + "T00:00:00Z") - DAY;
+
+  if (
+    old.checkedDay === today &&
+    old.coveredThrough === iso(end)
+  ) {
+    return "NBA AUTO: gia aggiornato";
+  }
+
+  const dates = base.games.map(g =>
+    Date.parse(
+      String(g.nbaDate).slice(0, 10) +
+      "T00:00:00Z"
+    )
+  ).filter(Number.isFinite);
+
+  if (!dates.length) {
+    throw new Error("Date NBA mancanti");
+  }
+
+  const covered = Date.parse(
+    (old.coveredThrough ||
+      iso(Math.max(...dates))) +
+    "T00:00:00Z"
+  );
+
+  const start =
+    Math.min(end, covered - 2 * DAY);
+
+  const stop =
+    Math.min(end, start + 6 * DAY);
+
+  const from = iso(start);
+  const to = iso(stop);
+
+  const mapping = await v148NbaTeamMap();
+
+  const games = new Map(
+    (old.games || []).map(
+      g => [String(g.id), g]
+    )
+  );
+
+  let cursor = null;
+  let pages = 0;
+  let checked = 0;
+
+  const seen = new Set();
+
+  do {
+
+    if (pages >= 4) {
+      throw new Error(
+        "Paginazione NBA incompleta"
+      );
+    }
+
+    if (pages > 0) {
+
+      await new Promise(resolve =>
+        setTimeout(resolve, 16000)
+      );
+    }
+
+    const page =
+      await API_CLIENT.getNBARecent(
+        year, from, to, cursor
+      );
+
+    if (
+      page?.source !== "BALLDONTLIE" ||
+      String(page.season) !== year ||
+      !Array.isArray(page.games) ||
+      page.completed !== page.games.length ||
+      page.games.length > 100
+    ) {
+      throw new Error(
+        "Risposta NBA non valida"
+      );
+    }
+
+    for (const raw of page.games) {
+
+      const day =
+        String(raw.date || "").slice(0, 10);
+
+      if (day < from || day > to) {
+        throw new Error(
+          "Filtro date NBA non rispettato"
+        );
+      }
+
+      const g = v148ConvertNBA(
+        raw, mapping
+      );
+
+      if (
+        !g ||
+        v150ValidateNBA(g, year, mapping)
+          !== "valid"
+      ) {
+        throw new Error(
+          "Risultato NBA da verificare"
+        );
+      }
+
+      games.set(String(g.id), g);
+
+      checked++;
+    }
+
+    pages++;
+
+    cursor = page.nextCursor == null
+      ? null
+      : String(page.nextCursor);
+
+    if (cursor !== null) {
+
+      if (
+        !/^\d{1,15}$/.test(cursor) ||
+        seen.has(cursor)
+      ) {
+        throw new Error(
+          "Cursor NBA ripetuto o non valido"
+        );
+      }
+
+      seen.add(cursor);
+    }
+
+  } while (cursor !== null);
+
+  await SMART_CACHE.save(key, {
+
+    sport: "basketball",
+    season: year,
+    source: "BALLDONTLIE",
+
+    games: [...games.values()],
+
+    validatedAt: Date.now(),
+    coveredThrough: to,
+    checkedDay: today
+  });
+
+  return "NBA AUTO: " + checked +
+    " risultati verificati | Fino al " +
+    to +
+    (stop < end
+      ? " | Recupero parziale"
+      : " | Aggiornato");
+}
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
