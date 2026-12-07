@@ -2773,7 +2773,7 @@ async function renderAntiFalse() {
     addText(
       content,
       "p",
-      "Frequenza dei riscontri osservati"
+      "Frequenza complessiva (tutti i mercati, incluso storico)"
     );
 
     const grid =
