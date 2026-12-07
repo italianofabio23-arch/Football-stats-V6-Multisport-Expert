@@ -2841,45 +2841,95 @@ async function renderAntiFalse() {
 
     content.appendChild(grid);
 
-    addText(
-      content,
-      "h3",
-      "RISCONTRI PER MERCATO"
+  // V154 - ANTI-FALSE FAMILY AND LEAGUE REPORT
+
+const familyLabels = {
+  basketDynamic: "🏀 BASKET - MERCATI DINAMICI",
+  basketLegacy: "📦 BASKET - ALTRI MERCATI / STORICO",
+  hockey: "🏒 HOCKEY",
+  baseball: "⚾ BASEBALL",
+  other: "ALTRI SPORT"
+};
+
+for (const [key, label] of
+  Object.entries(familyLabels)) {
+
+  const family = stats.families?.[key];
+
+  if (
+    !family ||
+    (key === "other" && !family.registered)
+  ) continue;
+
+  addText(content, "h3", label);
+
+  const item =
+    document.createElement("div");
+
+  item.className = "af-market";
+
+  addText(item, "p",
+    "Registrate: " + family.registered +
+    " | In attesa: " + family.pending
+  );
+
+  addText(item, "p",
+    "Confermate: " + family.hits +
+    " | Non confermate: " + family.misses
+  );
+
+  addText(item, "p",
+    "Non verificabili: " + family.unverified +
+    " | Escluse: " + family.excluded
+  );
+
+  addText(item, "strong",
+    "Frequenza osservata: " +
+    (family.hitRate === null
+      ? "N/D"
+      : family.hitRate + "%")
+  );
+
+  content.appendChild(item);
+
+  for (const league of
+    (stats.leagues || []).filter(
+      entry => entry.family === key
+    )) {
+
+    const details =
+      document.createElement("details");
+
+    details.className = "af-market";
+
+    addText(details, "summary",
+      "Campionato ID " + league.leagueId +
+      " | Verificate: " + league.settled +
+      "/" + league.registered +
+      " | In attesa: " + league.pending
     );
 
-    for (
-      const market of
-        Object.values(stats.markets)
-    ) {
+    for (const market of
+      Object.values(league.markets)) {
 
-      const item =
+      const row =
         document.createElement("div");
 
-      item.className = "af-market";
+      addText(row, "strong", market.market);
 
-      addText(
-        item,
-        "strong",
-        SPORTS[market.sport] +
-        " - " + market.market
+      addText(row, "p",
+        market.hits + "/" + market.sample +
+        " confermate (" + market.hitRate + "%)"
       );
 
-      addText(
-        item,
-        "p",
-        market.hits + "/" +
-        market.sample +
-        " confermate"
-      );
+      appendReliability(row, market);
 
-      addText(
-        item,
-        "strong",
-        market.hitRate + "%"
-      );
-      appendReliability(item, market);
-      content.appendChild(item);
+      details.appendChild(row);
     }
+
+    content.appendChild(details);
+  }
+}
 
     addText(
       content,
