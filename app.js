@@ -4975,6 +4975,129 @@ nbaTestBtn.onclick = async () => {
     nbaTestBtn.disabled = false;
   }
 };
+// V148 - NBA TEAM MAPPING
+
+function v148NbaName(value) {
+
+  const name = String(value ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+  const aliases = {
+    laclippers: "losangelesclippers",
+    lalakers: "losangeleslakers"
+  };
+
+  return aliases[name] || name;
+}
+
+async function v148NbaTeamMap() {
+
+  const ids = new Map();
+  const leagues = new Set();
+
+  function add(name, id) {
+
+    const key = v148NbaName(name);
+
+    if (
+      !key ||
+      !/^\d+$/.test(String(id))
+    ) return;
+
+    if (!ids.has(key)) {
+      ids.set(key, new Set());
+    }
+
+    ids.get(key).add(String(id));
+  }
+
+  function league(id) {
+
+    if (/^\d+$/.test(String(id))) {
+      leagues.add(String(id));
+    }
+  }
+
+  const records =
+    await SMART_CACHE.loadSeasonArchives();
+
+  for (const record of records) {
+
+    if (record.sport !== "basketball") {
+      continue;
+    }
+
+    for (const game of record.games || []) {
+
+      if (
+        String(game.league?.name)
+          .trim().toUpperCase() !== "NBA" ||
+        game.source === "BALLDONTLIE"
+      ) continue;
+
+      league(game.league?.id);
+
+      add(
+        game.teams?.home?.name,
+        game.teams?.home?.id
+      );
+
+      add(
+        game.teams?.away?.name,
+        game.teams?.away?.id
+      );
+    }
+  }
+
+  for (const match of availableMatches()) {
+
+    if (
+      match.sport !== "basketball" ||
+      String(match.league)
+        .trim().toUpperCase() !== "NBA"
+    ) continue;
+
+    league(match.leagueId);
+
+    add(match.home, match.homeId);
+    add(match.away, match.awayId);
+  }
+
+  const teams = new Map();
+  const conflicts = [];
+
+  for (const [name, values] of ids) {
+
+    const id = [...values][0];
+
+    const duplicate = [...ids].some(
+      ([other, set]) =>
+        other !== name && set.has(id)
+    );
+
+    if (values.size !== 1 || duplicate) {
+
+      conflicts.push(name);
+      continue;
+    }
+
+    teams.set(name, id);
+  }
+
+  if (leagues.size !== 1) {
+
+    throw new Error(
+      "ID campionato NBA non univoco"
+    );
+  }
+
+  return {
+    leagueId: [...leagues][0],
+    teams,
+    conflicts
+  };
+}
 // V86 - STUDIO EXPORT BUTTON
 
 const studioExportBtn = document.createElement("button");
