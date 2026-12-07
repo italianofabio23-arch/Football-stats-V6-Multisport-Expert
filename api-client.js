@@ -667,6 +667,58 @@ i === 1 &&
         error
       );
     }
+    // V153 - NBA DAILY ARCHIVE INTEGRATION
+
+try {
+
+  const saved = await SMART_CACHE.load(
+    "nba_bdl_daily_v153_2026"
+  );
+
+  const data = saved?.data;
+
+  if (
+    data?.sport === "basketball" &&
+    data.source === "BALLDONTLIE" &&
+    data.season === "2026" &&
+    Number.isFinite(data.validatedAt) &&
+    Array.isArray(data.games)
+  ) {
+
+    const games = data.games.filter(g =>
+
+      g?.source === "BALLDONTLIE" &&
+
+      /^bdl_\d+$/.test(String(g.id)) &&
+
+      g.league?.season === "2026-2027" &&
+
+      String(g.league?.name)
+        .trim().toUpperCase() === "NBA" &&
+
+      ["FT", "AOT"].includes(
+        g.status?.short
+      )
+    );
+
+    seasons.push({
+      ...data,
+      games
+    });
+
+    console.info(
+      "V153 NBA aggiornamenti:",
+      games.length
+    );
+  }
+
+} catch (error) {
+
+  console.warn(
+    "V153 NBA archivio:",
+    error.message
+  );
+}
 // V151 - NBA VALIDATED ARCHIVE
 
 for (const year of ["2025", "2026"]) {
