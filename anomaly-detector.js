@@ -40,9 +40,10 @@ const ANOMALY_DETECTOR = (() => {
   }
 
   function evaluateMarket(
-    analysis,
-    market
-  ) {
+  analysis,
+  market,
+  minFrequency = CONFIG.minFrequency
+) {
 
     const home = analysis.home;
     const away = analysis.away;
@@ -112,10 +113,10 @@ const a5 = dynamic
     if (
 
       percent(h20) <
-        CONFIG.minFrequency ||
+        minFrequency ||
 
       percent(a20) <
-        CONFIG.minFrequency ||
+        minFrequency ||
 
       h5.hits <
         CONFIG.minRecentHits ||
@@ -470,9 +471,15 @@ const a5 = dynamic
 
       const result =
         evaluateMarket(
-          analysis,
-          market
-        );
+  analysis,
+  market,
+  match.sport === "basketball" &&
+  String(match.league)
+    .trim().toUpperCase() === "NBA" &&
+  market.key.startsWith("b140_")
+    ? 70
+    : CONFIG.minFrequency
+);
 
       if (result) {
 
