@@ -388,7 +388,22 @@ if (
     return stats;
   }
 
-  async function update(
+  // V154 - ANTI-FALSE UPDATE GUARDIAN
+
+let updateQueue = Promise.resolve();
+
+function update(matches, archives) {
+
+  const task = updateQueue.then(
+    () => updateInternal(matches, archives)
+  );
+
+  updateQueue = task.catch(() => {});
+
+  return task;
+}
+
+async function updateInternal(
     matches,
     archives
   ) {
