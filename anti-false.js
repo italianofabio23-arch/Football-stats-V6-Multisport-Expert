@@ -424,14 +424,79 @@ if (
           .includes(record.status)
       ) continue;
 
-      const game = games.get(
-        record.sport + "_" +
-        record.apiId
-      );
+      // V154 - NBA DUAL SOURCE SETTLEMENT
 
-      if (!game) continue;
+let game = games.get(
+  record.sport + "_" + record.apiId
+);
 
-      settle(record, game);
+if (!game && record.sport === "basketball") {
+
+  const kickoff = Date.parse(record.kickoff);
+  const recorded = Date.parse(record.recordedAt);
+
+  if (
+    record.leagueId != null &&
+    record.homeId != null &&
+    record.awayId != null &&
+    Number.isFinite(kickoff) &&
+    Number.isFinite(recorded) &&
+    recorded < kickoff &&
+    kickoff < Date.now()
+  ) {
+
+    const alternatives = (
+      archives.basketball?.games || []
+    ).filter(g =>
+
+      g?.source === "BALLDONTLIE" &&
+      /^bdl_\d+$/.test(String(g.id)) &&
+
+      String(g.league?.name)
+        .trim().toUpperCase() === "NBA" &&
+
+      String(g.league?.id) ===
+        String(record.leagueId) &&
+
+      String(g.teams?.home?.id) ===
+        String(record.homeId) &&
+
+      String(g.teams?.away?.id) ===
+        String(record.awayId) &&
+
+      ["FT", "AOT"].includes(
+        g.status?.short
+      ) &&
+
+      Number.isFinite(Date.parse(g.date)) &&
+      Date.parse(g.date) > recorded &&
+      Date.parse(g.date) < Date.now() &&
+
+      Math.abs(
+        Date.parse(g.date) - kickoff
+      ) <= 3 * 3600000
+    );
+
+    if (alternatives.length === 1) {
+      game = alternatives[0];
+    }
+  }
+}
+
+if (!game) continue;
+
+settle(record, game);
+
+if (["hit", "miss"].includes(record.status)) {
+
+  record.resultSource =
+    game.source === "BALLDONTLIE"
+      ? "BALLDONTLIE"
+      : "API-SPORTS";
+
+  record.resultGameId =
+    String(game.id);
+}
     }
 
     const added = register(
