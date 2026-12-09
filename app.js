@@ -5251,10 +5251,14 @@ for (const name of excluded) {
   teams.delete(name);
 }
 
-const missing = [...official]
-  .filter(name => !teams.has(name));
-// V159 - NBA TEAM RECOVERY
-if (missing.length && recover) {
+// V161 - NBA OFFICIAL TEAM REGISTRY
+const leagueId = [...leagues][0];
+const registryKey = "nba_team_registry_v161_" + leagueId;
+
+let registry =
+  (await SMART_CACHE.load(registryKey))?.data;
+
+if (teams.size < 30 && !registry && recover) {
 
   await API_CLIENT.restoreToken();
 
@@ -5267,34 +5271,78 @@ if (missing.length && recover) {
 
   if (!(basket?.remaining >= 10)) {
     throw new Error(
-      "NBA: budget insufficiente o non verificabile"
+      "NBA V161: budget insufficiente"
     );
   }
 
   setText(
     "multiSeasonReport",
-    "NBA V159: recupero franchigie mancanti..."
+    "NBA V161: recupero registro squadre..."
   );
 
-  const data = await API_CLIENT.getSeasonHistory(
-    "basketball",
-    [...leagues][0],
-    "2024-2025",
-    720
+  registry = await API_CLIENT.getNBATeams(
+    leagueId, "2024-2025"
   );
+}
 
-  if (!data.games?.length) {
+if (registry) {
+
+  if (
+    registry.source !== "API-SPORTS" ||
+    String(registry.league) !== leagueId ||
+    !Array.isArray(registry.teams)
+  ) {
+    throw new Error("NBA: registro non valido");
+  }
+
+  const verified = new Map();
+
+  for (const team of registry.teams) {
+
+    const name = v148NbaName(team.name);
+    const id = String(team.id);
+
+    if (!official.has(name)) continue;
+    if (!/^\d+$/.test(id)) continue;
+
+    const known = ids.get(name);
+
+    if (
+      (known && [...known].some(v => v !== id)) ||
+      (verified.has(name) &&
+       verified.get(name) !== id)
+    ) {
+      throw new Error("NBA ID conflitto: " + name);
+    }
+
+    verified.set(name, id);
+  }
+
+  if (
+    verified.size !== 30 ||
+    new Set(verified.values()).size !== 30
+  ) {
     throw new Error(
-      "NBA: storico 2024-2025 non disponibile"
+      "NBA V161: registro " +
+      verified.size + "/30 squadre"
     );
   }
 
-  return v148NbaTeamMap(false);
-}
-if (missing.length) {
+  await SMART_CACHE.save(registryKey, registry);
 
+  for (const [name, id] of verified) {
+    teams.set(name, id);
+  }
+}
+
+const missing = [...official].filter(
+  name => !teams.has(name)
+);
+
+if (missing.length) {
   throw new Error(
-    "Franchigie NBA mancanti: " +
+    "NBA V161: " + teams.size +
+    "/30 squadre. Mancanti: " +
     missing.join(", ")
   );
 }
