@@ -5140,7 +5140,32 @@ async function v148NbaTeamMap() {
     }
   }
 
-  for (const match of availableMatches()) {
+    // V158 - NBA SMART HISTORY MAPPING
+  const nbaArchive = await API_CLIENT.getSportArchive(
+    "basketball", 60, false, 0
+  );
+
+  for (const game of nbaArchive.games || []) {
+    if (
+      String(game.league?.name || "")
+        .trim().toUpperCase() !== "NBA" ||
+      game.source === "BALLDONTLIE"
+    ) continue;
+
+    league(game.league?.id);
+
+    add(
+      game.teams?.home?.name,
+      game.teams?.home?.id
+    );
+
+    add(
+      game.teams?.away?.name,
+      game.teams?.away?.id
+    );
+  }
+
+  for (const match of state.matches) {
 
     if (
       match.sport !== "basketball" ||
