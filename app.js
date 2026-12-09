@@ -5081,7 +5081,7 @@ function v148NbaName(value) {
   return aliases[name] || name;
 }
 
-async function v148NbaTeamMap() {
+async function v148NbaTeamMap(recover = false) {
 
   const ids = new Map();
   const leagues = new Set();
@@ -5253,7 +5253,44 @@ for (const name of excluded) {
 
 const missing = [...official]
   .filter(name => !teams.has(name));
+// V159 - NBA TEAM RECOVERY
+if (missing.length && recover) {
 
+  await API_CLIENT.restoreToken();
+
+  const status =
+    await API_CLIENT.getStatus("basketball");
+
+  const basket = status.sports?.find(
+    s => s.sport === "basketball"
+  );
+
+  if (!(basket?.remaining >= 10)) {
+    throw new Error(
+      "NBA: budget insufficiente o non verificabile"
+    );
+  }
+
+  setText(
+    "multiSeasonReport",
+    "NBA V159: recupero franchigie mancanti..."
+  );
+
+  const data = await API_CLIENT.getSeasonHistory(
+    "basketball",
+    [...leagues][0],
+    "2024-2025",
+    720
+  );
+
+  if (!data.games?.length) {
+    throw new Error(
+      "NBA: storico 2024-2025 non disponibile"
+    );
+  }
+
+  return v148NbaTeamMap(false);
+}
 if (missing.length) {
 
   throw new Error(
@@ -5800,7 +5837,7 @@ nbaValidateBtn.onclick = async () => {
   try {
 
     const mapping =
-      await v148NbaTeamMap();
+      await v148NbaTeamMap(true);
 
     const lines = [
       "NBA HISTORY VALIDATOR V150"
