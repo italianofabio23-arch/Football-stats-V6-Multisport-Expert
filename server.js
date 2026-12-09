@@ -652,7 +652,94 @@ if (url.pathname === "/api/status") {
     sports: guardian.getAllStatus()
   });
 }
+// V160 - NBA TEAM REGISTRY
+if (url.pathname === "/api/nba/teams") {
 
+  const sport = "basketball";
+  const league = url.searchParams.get("league");
+  const season = url.searchParams.get("season");
+
+  if (
+    !league ||
+    !/^\d{1,8}$/.test(league) ||
+    !["2024-2025", "2025-2026", "2026-2027"]
+      .includes(season)
+  ) {
+    return sendJSON(res, 400, {
+      error: "Parametri NBA non validi"
+    });
+  }
+
+  if (!API_KEY) {
+    return sendJSON(res, 503, {
+      error: "API non configurata"
+    });
+  }
+
+  const key =
+    "nba_teams_" + league + "_" + season;
+
+  const cached = readCache(key);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  const target = new URL(
+    HOSTS[sport] + "/teams"
+  );
+
+  target.searchParams.set("league", league);
+  target.searchParams.set("season", season);
+
+  const response =
+    await guardian.guardedRequest(
+      sport,
+      () => fetch(target, {
+        headers: {
+          "x-apisports-key": API_KEY
+        },
+        signal: AbortSignal.timeout(15000)
+      })
+    );
+
+  if (!response.ok) {
+    throw new Error("NBA Teams HTTP " + response.status);
+  }
+
+  const data = await response.json();
+
+  if (
+    Object.keys(data.errors || {}).length ||
+    !Array.isArray(data.response)
+  ) {
+    throw new Error("NBA Teams: risposta API non valida");
+  }
+
+  const teams = data.response
+    .filter(t =>
+      Number.isInteger(t.id) &&
+      typeof t.name === "string"
+    )
+    .map(t => ({
+      id: t.id,
+      name: t.name
+    }));
+
+  const result = {
+    source: "API-SPORTS",
+    league,
+    season,
+    teams,
+    count: teams.length
+  };
+
+  if (teams.length) {
+    writeCache(key, result);
+  }
+
+  return sendJSON(res, 200, result);
+}
       if (url.pathname === "/api/games") {
 
         if (!API_KEY) {
