@@ -4754,7 +4754,17 @@ function loadMultiSeasonLeagues() {
       " - " + match.season
     );
   }
+  // V157 - NBA PERMANENT OPTION
+  const hasNBA = [...leagues.values()].some(
+    name => name === "Basket - NBA - 2026-2027"
+  );
 
+  if (!hasNBA) {
+    leagues.set(
+      "basketball|nba-bdl|2026-2027",
+      "Basket - NBA - 2026-2027"
+    );
+  }
   select.replaceChildren();
 
   for (const [key, name] of leagues) {
@@ -4790,7 +4800,13 @@ async function runMultiSeasonLearning(btn) {
     out.textContent = "Seleziona un campionato.";
     return;
   }
-
+  // V157 - NBA DEDICATED SOURCE
+  if (select.value === "basketball|nba-bdl|2026-2027") {
+    nbaSeasonSelect.value = "2026";
+    out.textContent =
+      "NBA: utilizza IMPORTA STORICO NBA e poi VALIDA STORICO NBA.";
+    return;
+  }
   const [sport, league, season] =
     select.value.split("|");
 
