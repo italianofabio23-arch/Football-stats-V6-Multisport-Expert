@@ -5155,7 +5155,7 @@ async function v148NbaTeamMap() {
   if (leagues.size !== 1) {
 
     throw new Error(
-      "ID campionato NBA non univoco"
+      `NBA V149: ID trovati ${leagues.size} | ID: ${JSON.stringify([...leagues])}`
     );
   }
 
