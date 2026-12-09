@@ -4727,7 +4727,14 @@ function loadMultiSeasonLeagues() {
   const leagues = new Map();
 
   for (const match of state.matches) {
-
+    // V156 - SOLO NBA E NCAA
+    if (
+      match.sport === "basketball" &&
+      !["NBA", "NCAA"].includes(
+        String(match.league || "")
+          .trim().toUpperCase()
+      )
+    ) continue;
     if (
       !SPORTS[match.sport] ||
       !match.leagueId ||
