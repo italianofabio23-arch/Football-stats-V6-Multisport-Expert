@@ -152,7 +152,43 @@ round: game.round ?? game.league?.round ?? null,
     for (const match of newList || []) {
 
       if (match?.id) {
-        records.set(match.id, match);
+        // V163 - SMART ANALYSIS MEMORY
+const previous = records.get(match.id);
+
+const sameFixture = previous &&
+  previous.status === "scheduled" &&
+  match.status === "scheduled" &&
+  previous.date === match.date &&
+  String(previous.leagueId) === String(match.leagueId) &&
+  String(previous.season) === String(match.season) &&
+  String(previous.homeId) === String(match.homeId) &&
+  String(previous.awayId) === String(match.awayId);
+
+const next = { ...match };
+
+if (sameFixture) {
+  for (const key of [
+    "basketAnalysis",
+    "hockeyAnalysis",
+    "baseballAnalysis"
+  ]) {
+    const analysis = previous[key];
+
+    const age =
+      Date.now() - Date.parse(analysis?.analyzedAt);
+
+    if (
+      !next[key] &&
+      analysis?.sufficientData === true &&
+      age >= 0 &&
+      age < 6 * 3600000
+    ) {
+      next[key] = analysis;
+    }
+  }
+}
+
+records.set(match.id, next);
       }
     }
 
