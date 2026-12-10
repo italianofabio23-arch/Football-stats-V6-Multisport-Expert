@@ -375,7 +375,55 @@ const matches = state.topOnly
     });
 
   setText("resultsCount", matches.length);
+// V162 - NBA FIXTURE MONITOR
+const nba = state.matches.filter(m =>
+  m?.sport === "basketball" &&
+  String(m.league || "").trim().toUpperCase() === "NBA" &&
+  validDate(m) &&
+  m.status === "scheduled"
+);
 
+const visibleNBA = new Set(
+  matches.filter(m =>
+    m.sport === "basketball" &&
+    String(m.league).trim().toUpperCase() === "NBA"
+  ).map(m => m.id)
+);
+
+const nbaPanel = document.createElement("details");
+
+nbaPanel.style.cssText =
+  "padding:14px;margin:12px 0;" +
+  "border:1px solid #ff9100;" +
+  "border-radius:12px;color:#ff9100;";
+
+const nbaTitle = document.createElement("summary");
+
+nbaTitle.textContent =
+  "NBA: " + nba.length +
+  " in programma | " +
+  visibleNBA.size + " visibili nei risultati";
+
+nbaPanel.append(nbaTitle);
+
+for (const m of nba) {
+  const item = document.createElement("p");
+
+  item.textContent =
+    m.home + " - " + m.away +
+    " | " +
+    new Date(m.date).toLocaleString("it-IT") +
+    " | " +
+    (visibleNBA.has(m.id)
+      ? "Tendenza rilevata"
+      : !m.basketAnalysis?.sufficientData
+        ? "Dati insufficienti"
+        : "Esclusa dai filtri o senza tendenze");
+
+  nbaPanel.append(item);
+}
+
+container.append(nbaPanel);
   if (!matches.length) {
 
     addText(
