@@ -3720,33 +3720,97 @@ async function runBasketAnalysis() {
     let analyzed = 0;
     let sufficient = 0;
 
-    for (const match of matches) {
+    // V167 - NBA AUTOMATIC HISTORY
+let nbaDirect = [];
 
-      // V146 - NBA RECENT FORM PROTECTION
+try {
+  const unique = new Map();
 
-const isNBA = String(match.league)
-  .trim().toUpperCase() === "NBA";
+  for (const key of [
+    "nba_bdl_valid_v150_2026",
+    "nba_bdl_daily_v153_2026"
+  ]) {
+    const data =
+      (await SMART_CACHE.load(key))?.data;
 
-const now = Date.now();
+    if (
+      data?.source !== "BALLDONTLIE" ||
+      data.sport !== "basketball" ||
+      data.season !== "2026" ||
+      !Number.isFinite(data.validatedAt) ||
+      !Array.isArray(data.games)
+    ) continue;
 
-const recentCutoff =
-  now - 60 * 86400000;
+    for (const g of data.games) {
+      if (
+        g?.source !== "BALLDONTLIE" ||
+        g.league?.season !== "2026-2027" ||
+        String(g.league?.name)
+          .trim().toUpperCase() !== "NBA" ||
+        !["FT", "AOT"].includes(g.status?.short)
+      ) continue;
 
-const games = history.filter(game => {
+      const day =
+        String(g.nbaDate || "").slice(0, 10);
 
-  const playedAt = Date.parse(game.date);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
 
-  return (
-    String(game.league?.id) ===
-      String(match.leagueId) &&
+      const home = g.teams?.home?.id;
+      const away = g.teams?.away?.id;
 
-    Number.isFinite(playedAt) &&
+      if (home == null || away == null) continue;
 
-    playedAt < now &&
+      unique.set(
+        [day, home, away].join("|"), g
+      );
+    }
+  }
 
-    (!isNBA || playedAt >= recentCutoff)
+  nbaDirect = BASKET_ENGINE.prepareHistory(
+    [...unique.values()], Date.now()
   );
-});
+
+} catch (error) {
+  report.push("NBA V167: " + error.message);
+}
+
+report.push(
+  "NBA V167 - Archivio diretto: " +
+  nbaDirect.length
+);
+
+for (const match of matches) {
+
+  const isNBA = String(match.league)
+    .trim().toUpperCase() === "NBA";
+
+  const now = Date.now();
+
+  const recentCutoff =
+    now - 60 * 86400000;
+
+  const direct = nbaDirect.filter(g =>
+    String(g.league?.id) ===
+      String(match.leagueId) &&
+    g.league?.season === String(match.season)
+  );
+
+  const source = isNBA && direct.length
+    ? direct
+    : history;
+
+  const games = source.filter(game => {
+
+    const playedAt = Date.parse(game.date);
+
+    return (
+      String(game.league?.id) ===
+        String(match.leagueId) &&
+      Number.isFinite(playedAt) &&
+      playedAt < now &&
+      (!isNBA || playedAt >= recentCutoff)
+    );
+  });
 
      try {
 
