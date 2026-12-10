@@ -790,45 +790,77 @@ container.append(nbaPanel);
         const anomaly =
           check?.anomalyPassed === true;
 
-        const baselineAvailable =
-          Number.isFinite(
-            check?.baselineFrequency
-          ) &&
-          Number.isFinite(check?.lift);
+        // V168 - NBA LEAGUE COMPARISON DISPLAY
 
-        if (baselineAvailable) {
+const baselineAvailable =
+  Number.isFinite(check?.baselineFrequency) &&
+  Number.isFinite(check?.lift);
 
-          addText(
-            item,
-            "p",
-            "Frequenza campionato: " +
-            check.baselineFrequency + "%"
-          );
+if (baselineAvailable) {
 
-          addText(
-            item,
-            "p",
-            "Vantaggio statistico: " +
-            (check.lift > 0 ? "+" : "") +
-            check.lift + " punti %"
-          );
-        }
+  addText(item, "p",
+    "Riferimento backtest: " +
+    check.baselineFrequency + "%");
 
-        const label = anomaly
-          ? "ANOMALIA STATISTICA RILEVANTE"
-          : !baselineAvailable
-            ? "CONFRONTO DA COMPLETARE"
-            : positive
-              ? "ANOMALIA NON SUFFICIENTE"
-              : "RISCONTRO INSUFFICIENTE";
+  addText(item, "p",
+    "Scostamento backtest: " +
+    (check.lift > 0 ? "+" : "") +
+    check.lift + " punti %");
+}
 
-        addText(
-          item,
-          "small",
-          label
-        ).style.color = anomaly
-          ? "#29df94"
-          : "#ffad32";
+const base =
+  currentAnalysis?.leagueComparisonV168?.[candidate.key];
+
+const directAvailable =
+  Number.isInteger(base?.sample) &&
+  Number.isInteger(base?.hits) &&
+  base.sample >= 100 &&
+  base.hits >= 0 &&
+  base.hits <= base.sample;
+
+if (directAvailable) {
+
+  const rate = base.hits / base.sample * 100;
+
+  const delta =
+    candidate.historicalFrequency - rate;
+
+  addText(item, "p",
+    "Frequenza NBA recente: " +
+    rate.toFixed(1) + "% (" +
+    base.hits + "/" + base.sample + ")");
+
+  addText(item, "p",
+    "Scostamento descrittivo: " +
+    (delta > 0 ? "+" : "") +
+    delta.toFixed(1) + " punti %");
+
+  addText(item, "small",
+    "Ultimi 60 giorni; escluse le due squadre. " +
+    "Confronto non predittivo.");
+
+} else if (base) {
+
+  addText(item, "p",
+    "Campione NBA insufficiente: " +
+    base.sample + "/100");
+}
+
+const validated = anomaly &&
+  check?.predictivePassed === true;
+
+const label = validated
+  ? "VALIDAZIONE STORICA SUPERATA"
+  : directAvailable
+    ? "CONFRONTO STORICO DISPONIBILE - NON VALIDATO"
+    : !baselineAvailable
+      ? "CONFRONTO DA COMPLETARE"
+      : positive
+        ? "VALIDAZIONE PREDITTIVA INSUFFICIENTE"
+        : "RISCONTRO INSUFFICIENTE";
+
+addText(item, "small", label).style.color =
+  validated ? "#29df94" : "#ffad32";
 
         outcomeBox.appendChild(item);
       }
