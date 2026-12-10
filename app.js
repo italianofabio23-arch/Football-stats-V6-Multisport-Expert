@@ -808,8 +808,13 @@ if (baselineAvailable) {
     check.lift + " punti %");
 }
 
-const base =
+// V169 - MULTISPORT COMPARISON DISPLAY
+
+const nbaBase =
   currentAnalysis?.leagueComparisonV168?.[candidate.key];
+
+const base = nbaBase ??
+  currentAnalysis?.leagueComparisonV169?.[candidate.key];
 
 const directAvailable =
   Number.isInteger(base?.sample) &&
@@ -826,7 +831,7 @@ if (directAvailable) {
     candidate.historicalFrequency - rate;
 
   addText(item, "p",
-    "Frequenza NBA recente: " +
+    "Frequenza " + match.league + ": " +
     rate.toFixed(1) + "% (" +
     base.hits + "/" + base.sample + ")");
 
@@ -835,14 +840,17 @@ if (directAvailable) {
     (delta > 0 ? "+" : "") +
     delta.toFixed(1) + " punti %");
 
-  addText(item, "small",
-    "Ultimi 60 giorni; escluse le due squadre. " +
+  addText(item, "p",
+    (nbaBase
+      ? "Ultimi 60 giorni"
+      : "Stagione selezionata") +
+    "; escluse le due squadre. " +
     "Confronto non predittivo.");
 
 } else if (base) {
 
   addText(item, "p",
-    "Campione NBA insufficiente: " +
+    "Campione campionato insufficiente: " +
     base.sample + "/100");
 }
 
