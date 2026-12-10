@@ -6424,3 +6424,141 @@ studioExportBtn.onclick = () => {
     URL.revokeObjectURL(url);
   }, 1000);
 };
+// V165 - NBA STORAGE PROTECTION
+
+const v165Btn = document.createElement("button");
+
+v165Btn.type = "button";
+v165Btn.className = "scan-button";
+
+v165Btn.textContent =
+  "🛡️ PROTEGGI E BACKUP NBA";
+
+v165Btn.style.marginTop = "12px";
+
+nbaValidateBtn.after(v165Btn);
+
+v165Btn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  v165Btn.disabled = true;
+
+  try {
+
+    let persistent = false;
+
+    try {
+      if (navigator.storage?.persisted) {
+        persistent =
+          await navigator.storage.persisted();
+      }
+
+      if (!persistent && navigator.storage?.persist) {
+        persistent =
+          await navigator.storage.persist();
+      }
+    } catch (error) {
+      console.warn("NBA Storage:", error);
+    }
+
+    const keys = [
+      "nba_bdl_stage_v148_2025",
+      "nba_bdl_stage_v148_2026",
+      "nba_bdl_valid_v150_2025",
+      "nba_bdl_valid_v150_2026",
+      "nba_bdl_daily_v153_2026"
+    ];
+
+    const labels = [
+      "Originale 2025-2026",
+      "Originale 2026-2027",
+      "Validato 2025-2026",
+      "Validato 2026-2027",
+      "Aggiornamenti giornalieri"
+    ];
+
+    const records = {};
+
+    const lines = [
+      "NBA STORAGE PROTECTION V165",
+      "Memoria persistente: " +
+        (persistent ? "ATTIVA" : "NON CONCESSA"),
+      "Richieste API: 0",
+      ""
+    ];
+
+    for (let i = 0; i < keys.length; i++) {
+
+      const saved = await SMART_CACHE.load(keys[i]);
+
+      const data = saved?.data;
+
+      if (Array.isArray(data?.games)) {
+
+        records[keys[i]] = data;
+
+        lines.push(
+          labels[i] + ": " + data.games.length +
+          " partite"
+        );
+
+      } else {
+
+        lines.push(labels[i] + ": ASSENTE");
+      }
+    }
+
+    if (Object.keys(records).length > 0) {
+
+      const payload = {
+        version: "V165",
+        createdAt: new Date().toISOString(),
+        records
+      };
+
+      const blob = new Blob(
+        [JSON.stringify(payload)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+
+      link.href = url;
+
+      link.download =
+        "V6-NBA-BACKUP-" +
+        new Date().toISOString().slice(0, 10) +
+        ".json";
+
+      document.body.append(link);
+
+      link.click();
+
+      link.remove();
+
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 10000);
+
+      lines.push("", "Download backup avviato");
+
+    } else {
+
+      lines.push("", "Nessun archivio da esportare");
+    }
+
+    out.textContent = lines.join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NBA V165 ERRORE: " + error.message;
+
+  } finally {
+
+    v165Btn.disabled = false;
+  }
+};
