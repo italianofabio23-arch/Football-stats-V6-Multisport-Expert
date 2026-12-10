@@ -3919,6 +3919,11 @@ if (isNBA && direct.length && analysis.sufficientData) {
 
   analysis.leagueComparisonV168 = comparison;
 }
+       if (!isNBA) {
+  analysis.leagueComparisonV169 = v169LeagueComparison(
+    match, analysis, games, BASKET_ENGINE
+  );
+        }
       if (
   analysis.home.last20.sample ||
   analysis.away.last20.sample
@@ -3981,7 +3986,9 @@ if (isNBA && direct.length && analysis.sufficientData) {
           );
 
         if (!analysis) continue;
-
+analysis.leagueComparisonV169 = v169LeagueComparison(
+  match, analysis, games, HOCKEY_ENGINE
+);
         hockeyResults.set(
           match.id,
           analysis
@@ -4073,7 +4080,9 @@ if (isNBA && direct.length && analysis.sufficientData) {
           );
 
         if (!analysis) continue;
-
+analysis.leagueComparisonV169 = v169LeagueComparison(
+  match, analysis, games, BASEBALL_ENGINE
+);
         baseballResults.set(
           match.id,
           analysis
