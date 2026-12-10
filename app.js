@@ -5191,11 +5191,15 @@ const isNBA =
   select.options[select.selectedIndex]
     ?.textContent.startsWith("Basket - NBA - ");
 
-const historicalSeason = isNBA
-  ? "2024-2025"
-  : season.includes("-")
-    ? "2023-2024"
-    : "2024";
+// V170 - SELECTED SEASON RECOVERY
+
+if (isNBA) {
+  out.textContent =
+    "NBA: utilizza IMPORTA STORICO NBA e poi VALIDA STORICO NBA.";
+  return;
+}
+
+const historicalSeason = String(season);
 
 const previous =
   previousMultiSeason(historicalSeason);
