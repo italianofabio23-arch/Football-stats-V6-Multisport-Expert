@@ -6552,7 +6552,16 @@ v165Btn.onclick = async () => {
 
     out.textContent = lines.join("\n");
 
-  } catch (error) {
+    } catch (error) {
+
+    out.textContent =
+      "NBA V165 ERRORE: " + error.message;
+
+  } finally {
+
+    v165Btn.disabled = false;
+  }
+};
 // V166 - NBA BACKUP & RESTORE
 
 const v166Btn = document.createElement("button");
@@ -6762,11 +6771,4 @@ v166File.onchange = async () => {
     v166Btn.disabled = false;
   }
 };
-    out.textContent =
-      "NBA V165 ERRORE: " + error.message;
-
-  } finally {
-
-    v165Btn.disabled = false;
-  }
-};
+    
