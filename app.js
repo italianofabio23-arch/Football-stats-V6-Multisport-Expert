@@ -3821,7 +3821,72 @@ for (const match of matches) {
           );
 
         if (!analysis) continue;
+// V168 - NBA LEAGUE COMPARISON
 
+if (isNBA && direct.length && analysis.sufficientData) {
+
+  const candidates = ANOMALY_DETECTOR.detect({
+    ...match,
+    basketAnalysis: analysis
+  }).filter(c => c.key.startsWith("b140_"));
+
+  const comparison = {};
+
+  const excluded = new Set([
+    String(match.homeId),
+    String(match.awayId)
+  ]);
+
+  for (const c of candidates) {
+    comparison[c.key] = {
+      hits: 0,
+      sample: 0
+    };
+  }
+
+  if (candidates.length) {
+
+    for (const g of games) {
+
+      const h = g.teams?.home?.id;
+      const a = g.teams?.away?.id;
+
+      if (
+        h == null ||
+        a == null ||
+        excluded.has(String(h)) ||
+        excluded.has(String(a))
+      ) continue;
+
+      const outcome = BASKET_ENGINE.analyze({
+        ...match,
+        homeId: h,
+        awayId: a,
+        date: new Date(Date.parse(g.date) + 1)
+          .toISOString()
+      }, [g]);
+
+      for (const c of candidates) {
+
+        const f = BASKET_ENGINE.marketFrequency(
+          outcome?.home?.last20,
+          c.key,
+          "home"
+        );
+
+        if (
+          f?.sample !== 1 ||
+          ![0, 1].includes(f.hits)
+        ) continue;
+
+        comparison[c.key].sample++;
+        comparison[c.key].hits += f.hits;
+      }
+    }
+  }
+
+  analysis.leagueComparisonV168 = comparison;
+}
       if (
   analysis.home.last20.sample ||
   analysis.away.last20.sample
