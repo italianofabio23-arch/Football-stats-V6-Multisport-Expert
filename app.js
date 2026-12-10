@@ -6933,3 +6933,100 @@ v166File.onchange = async () => {
   }
 };
     
+// V169 - MULTISPORT LEAGUE COMPARISON
+
+function v169LeagueComparison(
+  match, analysis, games, engine
+) {
+
+  const result = {};
+
+  if (
+    !analysis?.sufficientData ||
+    !engine ||
+    !match.season
+  ) return result;
+
+  const analysisKey = {
+    basketball: "basketAnalysis",
+    hockey: "hockeyAnalysis",
+    baseball: "baseballAnalysis"
+  }[match.sport];
+
+  if (!analysisKey) return result;
+
+  const candidates = ANOMALY_DETECTOR.detect({
+    ...match,
+    [analysisKey]: analysis
+  });
+
+  for (const c of candidates) {
+    result[c.key] = {
+      hits: 0,
+      sample: 0
+    };
+  }
+
+  if (!candidates.length) return result;
+
+  const cutoff = Math.min(
+    Date.now(),
+    Date.parse(match.date)
+  );
+
+  if (!Number.isFinite(cutoff)) return result;
+
+  const exclude = new Set([
+    String(match.homeId),
+    String(match.awayId)
+  ]);
+
+  const source = engine.prepareHistory(
+    games, cutoff
+  ).filter(g =>
+    String(g.league?.id) ===
+      String(match.leagueId) &&
+
+    String(g.league?.season ?? g.season ?? "") ===
+      String(match.season) &&
+
+    !exclude.has(String(g.teams?.home?.id)) &&
+    !exclude.has(String(g.teams?.away?.id))
+  );
+
+  for (const g of source) {
+
+    const homeId = g.teams?.home?.id;
+    const awayId = g.teams?.away?.id;
+
+    if (homeId == null || awayId == null) continue;
+
+    const outcome = engine.analyze({
+      ...match,
+      homeId,
+      awayId,
+      date: new Date(
+        Date.parse(g.date) + 1
+      ).toISOString()
+    }, [g]);
+
+    if (!outcome) continue;
+
+    for (const c of candidates) {
+
+      const f = ANTI_FALSE.getFrequency(
+        outcome, c.key
+      );
+
+      if (
+        f?.sample !== 1 ||
+        ![0, 1].includes(f.hits)
+      ) continue;
+
+      result[c.key].sample++;
+      result[c.key].hits += f.hits;
+    }
+  }
+
+  return result;
+}
