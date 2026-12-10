@@ -6553,7 +6553,215 @@ v165Btn.onclick = async () => {
     out.textContent = lines.join("\n");
 
   } catch (error) {
+// V166 - NBA BACKUP & RESTORE
 
+const v166Btn = document.createElement("button");
+
+v166Btn.type = "button";
+v166Btn.className = "scan-button";
+
+v166Btn.textContent =
+  "📂 RIPRISTINA BACKUP NBA";
+
+v166Btn.style.marginTop = "12px";
+
+v165Btn.after(v166Btn);
+
+const v166File = document.createElement("input");
+
+v166File.type = "file";
+v166File.accept = ".json,application/json";
+v166File.hidden = true;
+
+v166Btn.after(v166File);
+
+v166Btn.onclick = () => {
+  v166File.value = "";
+  v166File.click();
+};
+
+v166File.onchange = async () => {
+
+  const file = v166File.files[0];
+
+  if (!file) return;
+
+  const out = byId("multiSeasonReport");
+
+  v166Btn.disabled = true;
+
+  try {
+
+    const payload = JSON.parse(await file.text());
+
+    if (
+      payload.version !== "V165" ||
+      !payload.records ||
+      typeof payload.records !== "object"
+    ) {
+      throw new Error("Backup NBA non valido");
+    }
+
+    const keys = [
+      "nba_bdl_stage_v148_2025",
+      "nba_bdl_stage_v148_2026",
+      "nba_bdl_valid_v150_2025",
+      "nba_bdl_valid_v150_2026",
+      "nba_bdl_daily_v153_2026"
+    ];
+
+    const entries = keys
+      .filter(k =>
+        Object.hasOwn(payload.records, k)
+      )
+      .map(k => [k, payload.records[k]]);
+
+    if (!entries.length) {
+      throw new Error("Nessun archivio NBA");
+    }
+
+    const mapping = await v148NbaTeamMap(false);
+
+    if (
+      mapping.teams.size !== 30 ||
+      mapping.conflicts.length
+    ) {
+      throw new Error("Registro NBA da verificare");
+    }
+
+    for (const [key, data] of entries) {
+
+      const year = key.slice(-4);
+
+      if (
+        !Array.isArray(data?.games) ||
+        String(data.season) !== year ||
+        !data.games.length
+      ) {
+        throw new Error("Archivio non valido: " + key);
+      }
+
+      if (key.includes("_stage_")) {
+
+        if (data.done !== true) {
+          throw new Error("Importazione incompleta");
+        }
+
+      } else if (
+        data.source !== "BALLDONTLIE" ||
+        data.sport !== "basketball" ||
+        !Number.isFinite(data.validatedAt)
+      ) {
+        throw new Error("Validazione mancante");
+      }
+
+      const seen = new Set();
+
+      for (const g of data.games) {
+
+        if (
+          v150ValidateNBA(g, year, mapping)
+            !== "valid" ||
+          String(g.league?.name)
+            .trim().toUpperCase() !== "NBA"
+        ) {
+          throw new Error("Partita NBA non valida");
+        }
+
+        const id = [
+          g.nbaDate.slice(0, 10),
+          g.teams.home.id,
+          g.teams.away.id
+        ].join("|");
+
+        if (seen.has(id)) {
+          throw new Error("Duplicato nel backup");
+        }
+
+        seen.add(id);
+      }
+    }
+
+    if (!confirm(
+      "Ripristinare solo gli archivi mancanti?"
+    )) return;
+
+    const db = await SMART_CACHE.open();
+
+    const lines = [];
+
+    let restored = 0;
+    let preserved = 0;
+
+    await new Promise((resolve, reject) => {
+
+      const tx = db.transaction(
+        "records", "readwrite"
+      );
+
+      const store = tx.objectStore("records");
+
+      for (const [key, data] of entries) {
+
+        const request = store.get(key);
+
+        request.onsuccess = () => {
+
+          if (request.result) {
+
+            preserved++;
+
+            lines.push(key + ": CONSERVATO");
+
+          } else {
+
+            store.add({
+              key,
+              data,
+              updatedAt: Date.now()
+            });
+
+            restored++;
+
+            lines.push(
+              key + ": " +
+              data.games.length +
+              " partite ripristinate"
+            );
+          }
+        };
+      }
+
+      tx.oncomplete = () => resolve();
+
+      tx.onerror = () => reject(tx.error);
+
+      tx.onabort = () => reject(
+        tx.error || new Error("Ripristino annullato")
+      );
+    });
+
+    out.textContent = [
+      "NBA BACKUP RESTORE V166",
+      "Archivi ripristinati: " + restored,
+      "Archivi conservati: " + preserved,
+      "Richieste di partite API: 0",
+      "",
+      ...lines,
+      "",
+      "RIPRISTINO COMPLETATO"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NBA V166: " + error.message;
+
+  } finally {
+
+    v166Btn.disabled = false;
+  }
+};
     out.textContent =
       "NBA V165 ERRORE: " + error.message;
 
