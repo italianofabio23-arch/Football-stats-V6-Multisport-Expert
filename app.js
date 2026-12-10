@@ -405,7 +405,143 @@ nbaTitle.textContent =
   visibleNBA.size + " visibili nei risultati";
 
 nbaPanel.append(nbaTitle);
+// V164 - NBA DIRECT HISTORY RECOVERY
 
+const recoveryBtn = document.createElement("button");
+
+recoveryBtn.type = "button";
+recoveryBtn.textContent = "🏀 RICALCOLA NBA (0 API)";
+
+recoveryBtn.style.cssText =
+  "width:100%;padding:14px;margin:12px 0;" +
+  "background:#ea580c;color:white;border:0;" +
+  "border-radius:10px;font-weight:bold;";
+
+nbaPanel.append(recoveryBtn);
+
+recoveryBtn.onclick = async () => {
+
+  const search = byId("searchButton");
+  const ai = byId("aiAnalysis");
+
+  if (search.disabled || ai.disabled) return;
+
+  recoveryBtn.disabled = true;
+  search.disabled = true;
+  ai.disabled = true;
+
+  try {
+
+    const base = (await SMART_CACHE.load(
+      "nba_bdl_valid_v150_2026"
+    ))?.data;
+
+    const daily = (await SMART_CACHE.load(
+      "nba_bdl_daily_v153_2026"
+    ))?.data;
+
+    if (!Array.isArray(base?.games)) {
+      throw new Error("Archivio NBA validato non trovato");
+    }
+
+    const unique = new Map();
+
+    for (const archive of [base, daily]) {
+
+      if (
+        archive?.source !== "BALLDONTLIE" ||
+        archive.season !== "2026" ||
+        !Number.isFinite(archive.validatedAt)
+      ) continue;
+
+      for (const g of archive.games || []) {
+
+        if (
+          g.source === "BALLDONTLIE" &&
+          g.league?.season === "2026-2027" &&
+          String(g.league?.name).toUpperCase() === "NBA"
+        ) {
+          const key = [
+            String(g.nbaDate).slice(0, 10),
+            g.teams?.home?.id,
+            g.teams?.away?.id
+          ].join("|");
+
+          unique.set(key, g);
+        }
+      }
+    }
+
+    const now = Date.now();
+
+    const history = BASKET_ENGINE.prepareHistory(
+      [...unique.values()], now
+    ).filter(g =>
+      Date.parse(g.date) >= now - 60 * 86400000
+    );
+
+    const results = new Map();
+    const lines = [];
+    let ready = 0;
+
+    for (const m of nba) {
+
+      if (!validDate(m)) continue;
+
+      const games = history.filter(g =>
+        String(g.league?.id) === String(m.leagueId)
+      );
+
+      const a = BASKET_ENGINE.analyze(m, games);
+
+      lines.push(
+        m.home + " - " + m.away +
+        ": " + (a?.home?.last20?.sample || 0) +
+        "/20 - " +
+        (a?.away?.last20?.sample || 0) + "/20"
+      );
+
+      if (a?.sufficientData) {
+        results.set(m.id, a);
+        ready++;
+      }
+    }
+
+    if (results.size) {
+
+      const saved = await saveMatches(
+        state.matches.map(m =>
+          results.has(m.id)
+            ? {...m, basketAnalysis: results.get(m.id)}
+            : m
+        )
+      );
+
+      if (!saved) {
+        throw new Error("Salvataggio NBA non riuscito");
+      }
+    }
+
+    alert([
+      "NBA DIRECT RECOVERY V164",
+      "Archivio base: " + base.games.length,
+      "Storico recente: " + history.length,
+      "NBA analizzabili: " + ready + "/" + nba.length,
+      "",
+      ...lines
+    ].join("\n"));
+
+  } catch (error) {
+
+    alert("NBA V164: " + error.message);
+
+  } finally {
+
+    recoveryBtn.disabled = false;
+    search.disabled = false;
+    ai.disabled = false;
+  }
+};
 for (const m of nba) {
   const item = document.createElement("p");
 
