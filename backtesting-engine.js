@@ -371,11 +371,20 @@ base[baselinePhase].hits += value.hits;
 
                 status,
 
-return ANOMALY_DETECTOR
-  .detect(match).length > 0;
+  
+date: match.date,
+
+validationPhase:
+  Number.isFinite(validationStart) &&
+  kickoff >= validationStart
+    ? "holdout"
+    : "training"
+
 });
 
-setText("resultsCount", matches.length);
+stats.candidates++;
+}
+
             
           } catch (error) {
 
