@@ -209,6 +209,9 @@ function filteredMatches() {
     if (match.status !== "scheduled")
       return false;
 
+// V170 - BASKET SOLO STUDIO
+if (match.sport === "basketball") return false;
+    
     const analysis =
       match.basketAnalysis ||
       match.hockeyAnalysis ||
