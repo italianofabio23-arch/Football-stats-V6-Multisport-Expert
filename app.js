@@ -452,6 +452,77 @@ addText(
   "Conteggi della memoria disponibile, non garanzia di copertura API."
 );
 
+// V170 - CONTROLLO ARCHIVIO BASKET
+const studyRaw = readStorage("v170_basket_study_history", []);
+const studyRows = (Array.isArray(studyRaw) ? studyRaw : [])
+  .filter(x => x && x.source === "historical-study-v170" &&
+    Date.parse(x.analyzedAt) <= Date.parse(x.recordedAt) &&
+    Date.parse(x.recordedAt) < Date.parse(x.kickoff));
+
+const studySettled = studyRows.filter(x =>
+  x.status === "settled" &&
+  typeof x.won === "boolean" &&
+  Date.parse(x.settledAt) > Date.parse(x.kickoff) &&
+  Date.parse(x.settledAt) <= Date.now()
+);
+
+addText(basketPanel, "h3", "📊 ARCHIVIO V170");
+addText(basketPanel, "p",
+  "Analisi registrate: " + studyRows.length);
+addText(basketPanel, "p",
+  "In attesa: " + studyRows.filter(x =>
+    x.status === "pending").length);
+addText(basketPanel, "p",
+  "Esiti verificati: " + studySettled.length);
+
+const studyGroups = new Map();
+
+for (const x of studySettled) {
+  const key = JSON.stringify([
+    x.leagueId, x.season, x.market
+  ]);
+  if (!studyGroups.has(key)) {
+    studyGroups.set(key, new Map());
+  }
+  const group = studyGroups.get(key);
+  const matchKey = JSON.stringify([
+    x.matchId, x.homeId, x.awayId
+  ]);
+  if (!group.has(matchKey) ||
+      Date.parse(x.recordedAt) <
+      Date.parse(group.get(matchKey).recordedAt)) {
+    group.set(matchKey, x);
+  }
+}
+
+const studyDetails = document.createElement("details");
+addText(studyDetails, "summary",
+  "Frequenze osservate e Wilson (" + studyGroups.size + ")");
+
+for (const [key, group] of studyGroups) {
+  const [league, season, market] = JSON.parse(key);
+  const n = group.size;
+  const wins = [...group.values()].filter(x => x.won).length;
+  const p = wins / n;
+  const z = 1.96;
+  const lower = Math.max(0,
+    (p + z*z/(2*n) - z*Math.sqrt(
+      p*(1-p)/n + z*z/(4*n*n)
+    )) / (1 + z*z/n)
+  );
+  const label = BASKET_ENGINE.marketDefinition(market)?.label || market;
+  addText(studyDetails, "p",
+    "Lega " + league + " | " + season + " | " + label +
+    " | Esiti: " + wins + "/" + n +
+    " | Frequenza: " + (100*p).toFixed(1) + "%" +
+    " | Wilson: " + (100*lower).toFixed(1) + "%");
+}
+
+addText(studyDetails, "small",
+  "Statistiche descrittive, non probabilità della prossima partita.");
+basketPanel.appendChild(studyDetails);
+
+  
 container.appendChild(basketPanel);
 
   
