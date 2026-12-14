@@ -523,6 +523,77 @@ addText(studyDetails, "small",
 basketPanel.appendChild(studyDetails);
 
   
+// V170 - CONTROLLO TEMPORALE BASKET
+const temporalGroups = new Map();
+
+for (const x of studyRows) {
+  const key = JSON.stringify([
+    String(x.leagueId), String(x.season), x.market
+  ]);
+  if (!temporalGroups.has(key)) {
+    temporalGroups.set(key, new Map());
+  }
+
+  const group = temporalGroups.get(key);
+  const old = group.get(x.matchId);
+
+  if (!old || Date.parse(x.recordedAt) <
+      Date.parse(old.recordedAt)) {
+    group.set(x.matchId, x);
+  }
+}
+
+const temporalPanel = document.createElement("details");
+const temporalTitle = addText(temporalPanel, "summary",
+  "Verifica temporale V170");
+
+const verifiedSet = new Set(studySettled);
+let completedGroups = 0;
+
+for (const [key, group] of temporalGroups) {
+  const ordered = [...group.values()].sort((a,b) =>
+    Date.parse(a.recordedAt) - Date.parse(b.recordedAt) ||
+    String(a.id).localeCompare(String(b.id))
+  );
+
+  const first = ordered.slice(0,50);
+  if (first.length < 50 ||
+      !first.every(x => verifiedSet.has(x))) continue;
+
+  const cutoff = Math.max(...first.map(x =>
+    Date.parse(x.settledAt)));
+
+  const next = ordered.slice(50).filter(x =>
+    Date.parse(x.recordedAt) > cutoff
+  ).slice(0,50);
+
+  if (next.length < 50 ||
+      !next.every(x => verifiedSet.has(x))) continue;
+
+  completedGroups++;
+
+  const [league, season, market] = JSON.parse(key);
+  const label = BASKET_ENGINE.marketDefinition(market)?.label || market;
+  const firstWins = first.filter(x => x.won).length;
+  const nextWins = next.filter(x => x.won).length;
+
+  addText(temporalPanel, "p",
+    "Lega " + league + " | " + season + " | " + label +
+    " | Primo periodo: " + firstWins + "/50" +
+    " | Periodo successivo: " + nextWins + "/50");
+}
+
+temporalTitle.textContent += " (" + completedGroups +
+  "/" + temporalGroups.size + " gruppi completi)";
+
+addText(temporalPanel, "small",
+  "Due gruppi cronologici da 50 partite distinte. " +
+  "Gli esiti mancanti non vengono scartati per completare il test. " +
+  "Verifica descrittiva, non certificazione predittiva.");
+
+basketPanel.appendChild(temporalPanel);
+
+  
 container.appendChild(basketPanel);
 
   
