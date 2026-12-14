@@ -371,22 +371,11 @@ base[baselinePhase].hits += value.hits;
 
                 status,
 
-  
+         
+date: match.date,
 
-// V170 - SMART SEASON CONTROL
-const leagueId = String(match.leagueId ?? "").trim();
-const season = String(match.season ?? "").trim();
-
-if (!leagueId || !season) return null;
-
-const history = prepareHistory(
-  (Array.isArray(games) ? games : []).filter(game =>
-    String(game?.league?.id ?? "").trim() === leagueId &&
-    String(game?.league?.season ?? "").trim() === season
-  ),
-  Math.min(kickoff, Date.now())
-);
-              
+validationPhase:
+  Number.isFinite(validationStart) &&
   kickoff >= validationStart
     ? "holdout"
     : "training"
@@ -396,7 +385,7 @@ const history = prepareHistory(
 stats.candidates++;
 }
 
-            
+                
           } catch (error) {
 
             stats.errors++;
