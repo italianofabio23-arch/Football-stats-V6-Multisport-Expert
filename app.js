@@ -2451,6 +2451,9 @@ addText(
 );
 
 const confirmed =
+  
+match.sport !== "basketball" &&
+  
   check.predictivePassed === true;
 if (confirmed) {
   confirmedSignals++;
@@ -4635,6 +4638,9 @@ for (const match of availableMatches()) {
       validationMemory.leagueMarkets?.[key];
 
     if (
+      
+match.sport !== "basketball" &&
+      
       check?.anomalyPassed === true &&
       check?.predictivePassed === true &&
       check.training &&
