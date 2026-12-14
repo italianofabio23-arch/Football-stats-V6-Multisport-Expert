@@ -2641,8 +2641,11 @@ const implied = 100 / odds;
   const fairOdds = 100 / reference;
   const edge = reference - implied;
 
-  const validated =
-    check.predictivePassed === true;
+  
+const validated =
+  match.sport !== "basketball" &&
+  check.predictivePassed === true;
+  
 
   let status = "";
 
