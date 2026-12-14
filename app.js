@@ -577,6 +577,26 @@ for (const [key, group] of temporalGroups) {
   const firstWins = first.filter(x => x.won).length;
   const nextWins = next.filter(x => x.won).length;
 
+// V170 - STABILITY CONTROL
+const firstRate = firstWins / first.length * 100;
+const nextRate = nextWins / next.length * 100;
+
+const drift = Math.abs(firstRate - nextRate);
+
+addText(
+  temporalPanel,
+  "p",
+  "Variazione tra periodi: " +
+  drift.toFixed(1) + " punti percentuali"
+);
+
+addText(
+  temporalPanel,
+  "small",
+  "Confronto delle frequenze osservate - solo studio"
+).style.color = "#ffad32";
+
+  
   addText(temporalPanel, "p",
     "Lega " + league + " | " + season + " | " + label +
     " | Primo periodo: " + firstWins + "/50" +
