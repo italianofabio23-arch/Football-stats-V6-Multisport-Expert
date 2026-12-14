@@ -4250,6 +4250,77 @@ analysis.leagueComparisonV169 = v169LeagueComparison(
           "Salvataggio analisi non riuscito"
         );
       }
+      
+// V170 - ARCHIVIO ANALISI PRE-PARTITA
+try {
+  const key = "v170_basket_study_history";
+  const previous = readStorage(key, []);
+  const ledger = new Map(
+    (Array.isArray(previous) ? previous : [])
+      .filter(x => x && typeof x.id === "string")
+      .map(x => [x.id, x])
+  );
+
+  const now = Date.now();
+
+  for (const m of updated) {
+    const analysis = results.get(m.id);
+    const kickoff = Date.parse(m.date);
+    const analyzedAt = Date.parse(analysis?.analyzedAt);
+
+    if (
+      m.sport !== "basketball" ||
+      m.status !== "scheduled" ||
+      !analysis?.sufficientData ||
+      !m.leagueId || !m.season ||
+      !m.homeId || !m.awayId || !m.id ||
+      !(kickoff > now) ||
+      !Number.isFinite(analyzedAt) ||
+      analyzedAt > now
+    ) continue;
+
+    for (const c of ANOMALY_DETECTOR.detect({
+      ...m, basketAnalysis: analysis
+    })) {
+      if (
+        !/^b140_(home|away|total|h1|h2|q1|q2|q3|q4)_(over|under)_\d+$/.test(c.key) ||
+        !Number.isFinite(c.historicalFrequency) ||
+        c.historicalFrequency < 0 ||
+        c.historicalFrequency > 100
+      ) continue;
+
+      const id = JSON.stringify([
+        m.id, m.leagueId, m.season,
+        m.homeId, m.awayId, m.date, c.key
+      ]);
+
+      if (ledger.has(id)) continue;
+
+      ledger.set(id, {
+        id, matchId: m.id,
+        leagueId: m.leagueId,
+        season: m.season,
+        homeId: m.homeId,
+        awayId: m.awayId,
+        home: m.home, away: m.away,
+        kickoff: m.date,
+        market: c.key,
+        historicalFrequency: c.historicalFrequency,
+        analyzedAt: analysis.analyzedAt,
+        recordedAt: new Date(now).toISOString(),
+        status: "pending",
+        source: "historical-study-v170"
+      });
+    }
+  }
+
+  if (!writeStorage(key, [...ledger.values()])) {
+    console.warn("V170: archivio analisi non salvato");
+  }
+} catch (error) {
+  console.warn("V170 archivio Basket:", error);
+}
+      
     }
 
     try {
