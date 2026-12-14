@@ -3900,6 +3900,83 @@ report.push(
   nbaDirect.length
 );
 
+// V170 - VERIFICA ESITI BASKET
+try {
+  const key = "v170_basket_study_history";
+  const rows = readStorage(key, []);
+  const now = Date.now();
+  const identity = (league, season, home, away, date) =>
+    JSON.stringify([String(league), String(season),
+      String(home), String(away), Date.parse(date)]);
+
+  const finals = new Map();
+
+  for (const g of [...history, ...nbaDirect]) {
+    const h = g?.scores?.home?.total;
+    const a = g?.scores?.away?.total;
+    if (!["FT","AOT"].includes(g?.status?.short) ||
+        !Number.isInteger(h) || !Number.isInteger(a) ||
+        h <= 0 || a <= 0 || h === a ||
+        !g.league?.id || !g.league?.season ||
+        !g.teams?.home?.id || !g.teams?.away?.id ||
+        !(Date.parse(g.date) < now)) continue;
+
+    const id = identity(g.league.id, g.league.season,
+      g.teams.home.id, g.teams.away.id, g.date);
+    if (!finals.has(id)) finals.set(id, []);
+    finals.get(id).push(g);
+  }
+
+  let verified = 0;
+  if (Array.isArray(rows)) {
+    for (const x of rows) {
+      if (!x || x.source !== "historical-study-v170" ||
+          x.status !== "pending" ||
+          !(Date.parse(x.analyzedAt) <= Date.parse(x.recordedAt)) ||
+          !(Date.parse(x.recordedAt) < Date.parse(x.kickoff)) ||
+          !(Date.parse(x.kickoff) < now)) continue;
+
+      const id = identity(x.leagueId, x.season,
+        x.homeId, x.awayId, x.kickoff);
+      const outcomes = [];
+
+      for (const g of finals.get(id) || []) {
+        if ("basketball_" + g.id !== x.matchId &&
+            g.source !== "BALLDONTLIE") continue;
+
+        const actual = BASKET_ENGINE.analyze({
+          sport: "basketball",
+          leagueId: x.leagueId, season: x.season,
+          homeId: x.homeId, awayId: x.awayId,
+          date: new Date(Date.parse(g.date) + 1).toISOString()
+        }, [g]);
+
+        const f = BASKET_ENGINE.marketFrequency(
+          actual?.home?.last20, x.market, "home"
+        );
+        if (f?.sample === 1 && [0,1].includes(f.hits)) {
+          outcomes.push(f.hits);
+        }
+      }
+
+      if (!outcomes.length ||
+          !outcomes.every(v => v === outcomes[0])) continue;
+
+      x.status = "settled";
+      x.won = outcomes[0] === 1;
+      x.settledAt = new Date(now).toISOString();
+      verified++;
+    }
+
+    if (verified && !writeStorage(key, rows)) {
+      console.warn("V170: esiti non salvati");
+    }
+  }
+} catch (error) {
+  console.warn("V170 verifica esiti:", error);
+}
+
+    
 for (const match of matches) {
 
   const isNBA = String(match.league)
