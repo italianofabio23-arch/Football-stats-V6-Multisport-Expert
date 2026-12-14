@@ -6661,7 +6661,9 @@ nbaValidateBtn.onclick = async () => {
       "NBA HISTORY VALIDATOR V150"
     ];
 
-    for (const year of ["2025", "2026"]) {
+    
+for (const year of [nbaSeasonSelect.value]) {
+  
 
       const saved = await SMART_CACHE.load(
         "nba_bdl_stage_v148_" + year
