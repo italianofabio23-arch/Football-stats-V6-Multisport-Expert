@@ -373,9 +373,20 @@ base[baselinePhase].hits += value.hits;
 
                 date: match.date,
 
-validationPhase:
-  Number.isFinite(validationStart) &&
-  kickoff >= validationStart
+// V170 - STORICO BASKET DELLA STESSA COMPETIZIONE
+const leagueId = String(match.leagueId ?? "").trim();
+const season = String(match.season ?? "").trim();
+
+if (!leagueId || !season) return null;
+
+const history = prepareHistory(
+  (Array.isArray(games) ? games : []).filter(game =>
+    String(game?.league?.id ?? "").trim() === leagueId &&
+    String(game?.league?.season ?? "").trim() === season
+  ),
+  Math.min(kickoff, Date.now())
+);
+              
     ? "holdout"
     : "training"
 
