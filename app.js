@@ -371,11 +371,22 @@ const matches = state.topOnly
         return false;
 
       return ANOMALY_DETECTOR
-        .detect(match).length > 0;
-    });
+        .detect(match).length > 0
+    
+// V170 - STORICO BASKET DELLA STESSA COMPETIZIONE
+const leagueId = String(match.leagueId ?? "").trim();
+const season = String(match.season ?? "").trim();
 
-  setText("resultsCount", matches.length);
-  
+if (!leagueId || !season) return null;
+
+const history = prepareHistory(
+  (Array.isArray(games) ? games : []).filter(game =>
+    String(game?.league?.id ?? "").trim() === leagueId &&
+    String(game?.league?.season ?? "").trim() === season
+  ),
+  Math.min(kickoff, Date.now())
+);
+    
 // V170 - BASKET PREDICTIVE DASHBOARD
 const basketPanel = document.createElement("div");
 
