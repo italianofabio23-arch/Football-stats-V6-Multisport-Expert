@@ -370,22 +370,13 @@ const matches = state.topOnly
       if (!analysis?.sufficientData)
         return false;
 
-      return ANOMALY_DETECTOR
-        .detect(match).length > 0
     
-// V170 - STORICO BASKET DELLA STESSA COMPETIZIONE
-const leagueId = String(match.leagueId ?? "").trim();
-const season = String(match.season ?? "").trim();
+return ANOMALY_DETECTOR
+  .detect(match).length > 0;
+});
 
-if (!leagueId || !season) return null;
-
-const history = prepareHistory(
-  (Array.isArray(games) ? games : []).filter(game =>
-    String(game?.league?.id ?? "").trim() === leagueId &&
-    String(game?.league?.season ?? "").trim() === season
-  ),
-  Math.min(kickoff, Date.now())
-);
+setText("resultsCount", matches.length);
+  
     
 // V170 - BASKET PREDICTIVE DASHBOARD
 const basketPanel = document.createElement("div");
