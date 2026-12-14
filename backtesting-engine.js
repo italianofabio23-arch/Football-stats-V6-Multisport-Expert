@@ -372,10 +372,7 @@ base[baselinePhase].hits += value.hits;
                 status,
 
          
-date: match.date,
 
-validationPhase:
-  Number.isFinite(validationStart) &&
   kickoff >= validationStart
     ? "holdout"
     : "training"
