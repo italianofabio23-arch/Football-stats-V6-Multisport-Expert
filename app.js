@@ -1097,21 +1097,22 @@ if (directAvailable) {
     base.sample + "/100");
 }
 
-const validated = anomaly &&
+
+// V170 - PREDICTIVE SAFETY FILTER
+const validated =
+  match.sport !== "basketball" &&
+  anomaly &&
   check?.predictivePassed === true;
 
-const label = validated
-  ? "VALIDAZIONE STORICA SUPERATA"
-  : directAvailable
-    ? "CONFRONTO STORICO DISPONIBILE - NON VALIDATO"
-    : !baselineAvailable
-      ? "CONFRONTO DA COMPLETARE"
-      : positive
-        ? "VALIDAZIONE PREDITTIVA INSUFFICIENTE"
-        : "RISCONTRO INSUFFICIENTE";
+const label = match.sport === "basketball"
+  ? "ANOMALIA STORICA - SOLO STUDIO V170"
+  : validated
+    ? "VALIDAZIONE STORICA SUPERATA"
+    : "VALIDAZIONE INSUFFICIENTE";
 
 addText(item, "small", label).style.color =
   validated ? "#29df94" : "#ffad32";
+        
 
         outcomeBox.appendChild(item);
       }
