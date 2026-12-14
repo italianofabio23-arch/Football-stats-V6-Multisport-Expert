@@ -406,6 +406,71 @@ const basketFuture = availableMatches().filter(m =>
   m.status === "scheduled"
 );
 
+// V90 - MULTISPORT STUDY FEED
+try {
+  const study = [];
+
+  for (const m of basketFuture) {
+    const a = m.basketAnalysis;
+    const age = Date.now() - Date.parse(a?.analyzedAt);
+
+    if (!["NBA", "NCAA"].includes(
+          String(m.league || "").trim().toUpperCase()) ||
+        !a?.sufficientData || !m.id ||
+        !(age >= 0 && age < 86400000)) continue;
+
+    const markets = ANOMALY_DETECTOR.detect(m)
+      .filter(c => typeof c.key === "string" &&
+        c.key.startsWith("b140_") &&
+        Number.isFinite(c.historicalFrequency))
+      .map(c => {
+        const base = a.leagueComparisonV168?.[c.key] ??
+          a.leagueComparisonV169?.[c.key];
+        const valid = Number.isInteger(base?.sample) &&
+          base.sample >= 100 &&
+          Number.isInteger(base.hits) &&
+          base.hits >= 0 && base.hits <= base.sample;
+        const rate = valid ? 100 * base.hits / base.sample : null;
+
+        return {
+          category: "basket",
+          label: c.market,
+          evidence: "historical",
+          strength: c.historicalFrequency,
+          homeFrequency: c.homeFrequency,
+          awayFrequency: c.awayFrequency,
+          homeSamples: c.homeSample,
+          awaySamples: c.awaySample,
+          leagueFrequency: rate,
+          leagueSamples: valid ? base.sample : null,
+          difference: valid ? c.historicalFrequency - rate : null,
+          reason: "Tendenza storica Basket; solo studio."
+        };
+      });
+
+    if (markets.length) study.push({
+      fixtureId: m.id,
+      sport: "basketball",
+      status: "study",
+      home: m.home,
+      away: m.away,
+      league: m.league,
+      date: m.date,
+      markets
+    });
+  }
+
+  localStorage.setItem("v90_study_multisport", JSON.stringify({
+    version: "V90-STUDY",
+    source: "multisport",
+    generatedAt: new Date().toISOString(),
+    matches: study
+  }));
+} catch (error) {
+  console.warn("V90 Multisport Studio:", error);
+}
+
+  
 addText(
   basketPanel,
   "h3",
