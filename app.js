@@ -6966,7 +6966,10 @@ studioExportBtn.onclick = () => {
 
   const selections = Array.isArray(stored)
     ? stored.filter(item =>
-        item.validated === true &&
+        
+["hockey", "baseball"].includes(item?.sport) &&
+item.validated === true &&
+      
         Number.isFinite(item.odds) &&
         item.odds >= 1.25 &&
         item.edge >= 5 &&
