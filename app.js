@@ -2792,6 +2792,63 @@ if (
   );
 
   console.log("V86 Studio Export:", saved);
+  // V92.7.2 - MULTISPORT VALIDATED LEDGER
+
+try {
+  const now = Date.now();
+
+  if (
+    saved &&
+    selection.validated === true &&
+    ["hockey", "baseball"].includes(selection.sport) &&
+    Number.isFinite(selection.frequency) &&
+    selection.frequency >= 75 &&
+    selection.frequency <= 100 &&
+    Number.isInteger(selection.sampleSize) &&
+    selection.sampleSize >= 6 &&
+    selection.odds >= 1.25 &&
+    selection.odds <= 2.30 &&
+    selection.reference - 100 / selection.odds >= 5 &&
+    Date.parse(selection.kickoff) > now
+  ) {
+
+    const ledgerKey =
+      "v92_multisport_simulation_ledger";
+
+    const ledger = JSON.parse(
+      localStorage.getItem(ledgerKey) || "[]"
+    );
+
+    if (!Array.isArray(ledger)) {
+      throw new Error("Archivio non valido");
+    }
+
+    if (!ledger.some(x => x.id === selection.id)) {
+
+      ledger.push({
+        ...selection,
+        leagueId: match.leagueId,
+        season: match.season,
+        homeId: match.homeId,
+        awayId: match.awayId,
+        approvalMode: "simulation",
+        recordedAt: new Date(now).toISOString(),
+        status: "pending",
+        won: null,
+        settledAt: null
+      });
+
+      if (!writeStorage(ledgerKey, ledger)) {
+        throw new Error("Salvataggio non riuscito");
+      }
+
+      console.log("V92.7.2: Selezione registrata");
+    }
+  }
+
+} catch (error) {
+  console.warn("V92 Multisport Ledger:", error);
+                                 }
     }
   oddsResult.textContent =
     "Quota inserita: " +
