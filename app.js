@@ -6224,6 +6224,140 @@ ncaaTestBtn.onclick = async () => {
     ncaaTestBtn.disabled = false;
   }
 };
+// V171.4.1 - NCAA TEAM MAPPING
+
+const ncaaMapBtn = document.createElement("button");
+
+ncaaMapBtn.type = "button";
+ncaaMapBtn.className = "scan-button";
+ncaaMapBtn.textContent = "🏀 VERIFICA SQUADRE NCAA";
+ncaaMapBtn.style.marginTop = "12px";
+
+ncaaTestBtn.after(ncaaMapBtn);
+
+ncaaMapBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  ncaaMapBtn.disabled = true;
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    const data = await API_CLIENT.getNCAATeams();
+
+    if (
+      data.source !== "CollegeBasketballData" ||
+      data.season !== 2027 ||
+      !Array.isArray(data.teams) ||
+      !data.teams.length
+    ) {
+      throw new Error("Registro NCAA non valido");
+    }
+
+    const normalize = name =>
+      String(name || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+
+    const localTeams = new Map();
+
+    for (const m of availableMatches()) {
+
+      if (
+        m.sport !== "basketball" ||
+        String(m.league).trim().toUpperCase() !== "NCAA"
+      ) continue;
+
+      for (const [id, name] of [
+        [m.homeId, m.home],
+        [m.awayId, m.away]
+      ]) {
+
+        if (id == null || !normalize(name)) continue;
+
+        if (!localTeams.has(String(id))) {
+          localTeams.set(String(id), new Set());
+        }
+
+        localTeams.get(String(id)).add(name);
+      }
+    }
+
+    const proposed = [];
+
+    for (const [id, names] of localTeams) {
+
+      const keys = [...names].map(normalize);
+
+      const found = data.teams.filter(t =>
+        [
+          t.school,
+          t.name,
+          t.shortName,
+          t.school + " " + (t.mascot || "")
+        ].some(n =>
+          keys.includes(normalize(n))
+        )
+      );
+
+      proposed.push({
+        id,
+        name: [...names].join(" / "),
+        found
+      });
+    }
+
+    const report = [];
+    let matched = 0;
+
+    for (const x of proposed) {
+
+      const unique = x.found.length === 1 &&
+        proposed.filter(p =>
+          p.found.some(t => t.id === x.found[0].id)
+        ).length === 1;
+
+      if (unique) {
+
+        matched++;
+
+        report.push(
+          "OK: " + x.name +
+          " → " + x.found[0].school
+        );
+
+      } else {
+
+        report.push(
+          "DA VERIFICARE: " + x.name
+        );
+      }
+    }
+
+    out.textContent = [
+      "NCAA TEAM MAPPING V171.4.1",
+      "",
+      "Squadre nel registro: " + data.teams.length,
+      "Squadre locali: " + localTeams.size,
+      "Corrispondenze univoche: " + matched,
+      "Da verificare: " + (localTeams.size - matched),
+      "",
+      ...report
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent = "NCAA MAPPING: " + error.message;
+
+  } finally {
+
+    ncaaMapBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
