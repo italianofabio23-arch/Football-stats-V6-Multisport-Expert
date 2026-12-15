@@ -5781,7 +5781,7 @@ for (const year of seasons) {
 
           if (exists) continue;
 
-          memory[sport] = day;
+          memory["v171_" + sport] = day;
 
           if (!writeStorage(
             "v6_auto_learning_129", memory
