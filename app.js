@@ -5761,12 +5761,16 @@ const ranked = [...leagues.values()]
 
       for (const league of ranked) {
 
-        const first = league.season.includes("-")
-          ? "2023-2024" : "2024";
+        // V171.2 - SMART SEASON RECOVERY
 
-        for (const year of [
-          first, previousMultiSeason(first)
-        ]) {
+const first = String(league.season);
+
+const seasons = [...new Set([
+  first,
+  previousMultiSeason(first)
+])];
+
+for (const year of seasons) {
 
           const exists = records.some(r =>
             r.sport === sport &&
