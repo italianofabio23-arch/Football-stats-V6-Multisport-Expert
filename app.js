@@ -6351,35 +6351,69 @@ const normalize = name => {
       });
     }
 
-    const report = [];
-    let matched = 0;
+    // V171.4.4 - NCAA MAPPING STORAGE
 
-    for (const x of proposed) {
+const report = [];
+const mappings = [];
 
-      const unique = x.found.length === 1 &&
-        proposed.filter(p =>
-          p.found.some(t => t.id === x.found[0].id)
-        ).length === 1;
+let matched = 0;
 
-      if (unique) {
+for (const x of proposed) {
 
-        matched++;
+  const unique = x.found.length === 1 &&
+    proposed.filter(p =>
+      p.found.some(t => t.id === x.found[0].id)
+    ).length === 1;
 
-        report.push(
-          "OK: " + x.name +
-          " → " + x.found[0].school
-        );
+  if (unique) {
 
-      } else {
+    const team = x.found[0];
 
-        report.push(
-          "DA VERIFICARE: " + x.name
-        );
-      }
+    mappings.push({
+      localId: String(x.id),
+      localName: x.name,
+      ncaaId: team.id,
+      school: team.school,
+      conference: team.conference || null,
+      status: "candidate"
+    });
+
+    matched++;
+
+    report.push(
+      "OK: " + x.name + " → " + team.school
+    );
+
+  } else {
+
+    report.push(
+      "DA VERIFICARE: " + x.name
+    );
+  }
+}
+
+if (mappings.length > 0) {
+
+  await SMART_CACHE.save(
+    "ncaa_team_mapping_v171_2027",
+    {
+      version: "171.4.4",
+      source: "CollegeBasketballData",
+      season: 2027,
+      createdAt: new Date().toISOString(),
+      teams: mappings
     }
+  );
 
-    out.textContent = [
-      "NCAA TEAM MAPPING V171.4.3",
+  report.unshift(
+    "Associazioni salvate: " + mappings.length,
+    "Memoria IndexedDB: OK",
+    ""
+  );
+}
+
+out.textContent = [
+  "NCAA TEAM MAPPING V171.4.4",
       "",
       "Squadre nel registro: " + data.teams.length,
       "Squadre locali: " + localTeams.size,
