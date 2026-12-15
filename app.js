@@ -6256,12 +6256,52 @@ ncaaMapBtn.onclick = async () => {
       throw new Error("Registro NCAA non valido");
     }
 
-    const normalize = name =>
-      String(name || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]/g, "");
+    // V171.4.2 - NCAA SMART ALIASES
+
+const normalize = name => {
+
+  const key = String(name || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+  const aliases = {
+
+    utrgv: "utriograndevalley",
+
+    easttennesseest: "easttennesseestate",
+
+    centralconnecticutstate: "centralconnecticut",
+
+    ncgreensboro: "uncgreensboro",
+
+    illinoischi: "uic",
+
+    stlouisbillikens: "saintlouis",
+
+    ualr: "littlerock",
+
+    wiscmilwaukee: "milwaukee",
+
+    stthomasminn: "stthomasminnesota",
+
+    middletennst: "middletennessee",
+
+    nebraskao: "omaha",
+
+    samhoustonst: "samhouston",
+
+    brighamyoung: "byu",
+
+    seattle: "seattleu"
+
+  };
+
+  return Object.hasOwn(aliases, key)
+    ? aliases[key]
+    : key;
+};
 
     const localTeams = new Map();
 
