@@ -6230,7 +6230,7 @@ const ncaaMapBtn = document.createElement("button");
 
 ncaaMapBtn.type = "button";
 ncaaMapBtn.className = "scan-button";
-ncaaMapBtn.textContent = "🏀 VERIFICA SQUADRE NCAA";
+ncaaMapBtn.textContent = "🏀 VERIFICA SQUADRE NCAA V171.4.3";
 ncaaMapBtn.style.marginTop = "12px";
 
 ncaaTestBtn.after(ncaaMapBtn);
@@ -6379,7 +6379,7 @@ const normalize = name => {
     }
 
     out.textContent = [
-      "NCAA TEAM MAPPING V171.4.1",
+      "NCAA TEAM MAPPING V171.4.3",
       "",
       "Squadre nel registro: " + data.teams.length,
       "Squadre locali: " + localTeams.size,
