@@ -6432,6 +6432,113 @@ out.textContent = [
     ncaaMapBtn.disabled = false;
   }
 };
+// V171.5.1 - NCAA SMART HISTORY
+
+const ncaaHistoryBtn =
+  document.createElement("button");
+
+ncaaHistoryBtn.type = "button";
+ncaaHistoryBtn.className = "scan-button";
+
+ncaaHistoryBtn.textContent =
+  "🏀 IMPORTA STORICO NCAA";
+
+ncaaHistoryBtn.style.marginTop = "12px";
+
+ncaaMapBtn.after(ncaaHistoryBtn);
+
+ncaaHistoryBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  ncaaHistoryBtn.disabled = true;
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    const DAY = 86400000;
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+
+    const iso = time =>
+      new Date(time).toISOString().slice(0, 10);
+
+    const from = iso(today.getTime() - 14 * DAY);
+    const to = iso(today.getTime() - DAY);
+
+    out.textContent = "Recupero storico NCAA...";
+
+    const data = await API_CLIENT.getNCAAHistory(
+      from, to
+    );
+
+    if (
+      data.source !== "CollegeBasketballData" ||
+      data.season !== 2027 ||
+      data.from !== from ||
+      data.to !== to ||
+      !Array.isArray(data.games) ||
+      data.accepted !== data.games.length
+    ) {
+      throw new Error("Archivio NCAA non valido");
+    }
+
+    const unique = new Set(
+      data.games.map(g => String(g.id))
+    );
+
+    if (unique.size !== data.games.length) {
+      throw new Error("Duplicati da verificare");
+    }
+
+    const periods = data.games.filter(g =>
+      Array.isArray(g.homePeriodPoints) &&
+      Array.isArray(g.awayPeriodPoints) &&
+      g.homePeriodPoints.length >= 2 &&
+      g.awayPeriodPoints.length >= 2
+    ).length;
+
+    if (data.games.length > 0) {
+
+      await SMART_CACHE.save(
+        "ncaa_stage_v171_2027_" + from + "_" + to,
+        {
+          ...data,
+          importedAt: new Date().toISOString(),
+          validated: false
+        }
+      );
+    }
+
+    out.textContent = [
+      "NCAA SMART HISTORY V171.5.1",
+      "",
+      "Fonte: " + data.source,
+      "Dal: " + from,
+      "Al: " + to,
+      "Partite ricevute: " + data.received,
+      "Partite accettate: " + data.accepted,
+      "Partite scartate: " + data.rejected,
+      "Partite con periodi: " + periods,
+      "",
+      data.games.length
+        ? "MEMORIA INDEXEDDB: OK"
+        : "NESSUN RISULTATO DISPONIBILE",
+      "Archivio da validare"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NCAA HISTORY: " + error.message;
+
+  } finally {
+
+    ncaaHistoryBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
