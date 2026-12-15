@@ -5709,7 +5709,7 @@ async function autoSmartLearning129() {
 
     for (const sport of Object.keys(SPORTS)) {
 
-      if (memory[sport] === day) continue;
+      if (memory["v171_" + sport] === day) continue;
 
       const quota = status.sports?.find(
         item => item.sport === sport
