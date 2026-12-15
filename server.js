@@ -450,6 +450,135 @@ if (url.pathname === "/api/ncaa/teams") {
     });
   }
 }
+      // V171.5 - NCAA HISTORY IMPORT
+
+if (url.pathname === "/api/ncaa/history") {
+
+  const ncaaKey = process.env.CBBD_API_KEY;
+
+  if (!ncaaKey) {
+    return sendJSON(res, 503, {
+      error: "Chiave NCAA non configurata"
+    });
+  }
+
+  const from = url.searchParams.get("from");
+  const to = url.searchParams.get("to");
+
+  if (!validDate(from) || !validDate(to)) {
+    return sendJSON(res, 400, {
+      error: "Date NCAA non valide"
+    });
+  }
+
+  const start = Date.parse(from + "T00:00:00Z");
+  const end = Date.parse(to + "T23:59:59.999Z");
+
+  if (
+    end < start ||
+    end - start >= 14 * 86400000 ||
+    start < Date.parse("2026-07-01") ||
+    end >= Date.parse("2027-07-01")
+  ) {
+    return sendJSON(res, 400, {
+      error: "Intervallo NCAA non valido"
+    });
+  }
+
+  const key = "ncaa_history_2027_" + from + "_" + to;
+
+  const cached = readCache(key);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  try {
+
+    const target = new URL(
+      "https://api.collegebasketballdata.com/games"
+    );
+
+    target.searchParams.set("season", "2027");
+
+    target.searchParams.set("status", "final");
+
+    target.searchParams.set(
+      "startDateRange",
+      new Date(start).toISOString()
+    );
+
+    target.searchParams.set(
+      "endDateRange",
+      new Date(end).toISOString()
+    );
+
+    const response = await fetch(target, {
+      headers: {
+        Authorization: "Bearer " + ncaaKey,
+        Accept: "application/json"
+      },
+      signal: AbortSignal.timeout(25000)
+    });
+
+    if (!response.ok) {
+      return sendJSON(res, response.status, {
+        error: "NCAA History HTTP " + response.status
+      });
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data) || data.length >= 3000) {
+      throw new Error("Archivio NCAA incompleto");
+    }
+
+    const games = data.filter(g => {
+
+      const date = Date.parse(g.startDate);
+
+      return (
+        Number.isSafeInteger(g.id) &&
+        g.season === 2027 &&
+        g.status === "final" &&
+        date >= start &&
+        date <= end &&
+        date < Date.now() &&
+        Number.isSafeInteger(g.homeTeamId) &&
+        Number.isSafeInteger(g.awayTeamId) &&
+        g.homeTeamId !== g.awayTeamId &&
+        Number.isInteger(g.homePoints) &&
+        Number.isInteger(g.awayPoints) &&
+        g.homePoints > 0 &&
+        g.awayPoints > 0 &&
+        g.homePoints !== g.awayPoints
+      );
+    });
+
+    const result = {
+      source: "CollegeBasketballData",
+      season: 2027,
+      from,
+      to,
+      received: data.length,
+      accepted: games.length,
+      rejected: data.length - games.length,
+      games
+    };
+
+    if (games.length > 0) {
+      writeCache(key, result);
+    }
+
+    return sendJSON(res, 200, result);
+
+  } catch (error) {
+
+    return sendJSON(res, 503, {
+      error: "Storico NCAA non disponibile"
+    });
+  }
+}
 // V147 - BALLDONTLIE NBA CONNECTION
 
 if (url.pathname === "/api/nba/test") {
