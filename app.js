@@ -39,7 +39,114 @@ function writeStorage(key, value) {
     return false;
   }
 }
+// V92.7.3 - MULTISPORT RESULTS ENGINE
 
+function v927SettleMultisport(archives) {
+
+  try {
+    const key = "v92_multisport_simulation_ledger";
+    const raw = localStorage.getItem(key);
+
+    if (raw === null) return;
+
+    const rows = JSON.parse(raw);
+
+    if (!Array.isArray(rows)) return;
+
+    const now = Date.now();
+    let updated = 0;
+
+    for (const x of rows) {
+
+      if (
+        !x ||
+        x.approvalMode !== "simulation" ||
+        x.validated !== true ||
+        x.status !== "pending" ||
+        !["hockey", "baseball"].includes(x.sport)
+      ) continue;
+
+      const kickoff = Date.parse(x.kickoff);
+      const recorded = Date.parse(x.recordedAt);
+
+      if (!(recorded < kickoff && kickoff < now)) {
+        continue;
+      }
+
+      if ([x.leagueId, x.season, x.homeId, x.awayId]
+        .some(v => v == null)) continue;
+
+      const engine = x.sport === "hockey"
+        ? HOCKEY_ENGINE
+        : BASEBALL_ENGINE;
+
+      const games = archives[x.sport]?.games || [];
+
+      const outcomes = [];
+
+      for (const g of games) {
+
+        if (
+          !g ||
+          x.sport + "_" + g.id !==
+            String(x.fixtureId) ||
+          String(g.teams?.home?.id) !==
+            String(x.homeId) ||
+          String(g.teams?.away?.id) !==
+            String(x.awayId) ||
+          String(g.league?.id) !==
+            String(x.leagueId) ||
+          String(g.league?.season ?? g.season) !==
+            String(x.season) ||
+          Date.parse(g.date) !== kickoff
+        ) continue;
+
+        const analysis = engine.analyze({
+          id: x.fixtureId,
+          sport: x.sport,
+          homeId: x.homeId,
+          awayId: x.awayId,
+          date: new Date(kickoff + 1).toISOString()
+        }, [g]);
+
+        if (!analysis) continue;
+
+        const result = ANTI_FALSE.getFrequency(
+          analysis, x.marketKey
+        );
+
+        if (
+          result?.sample === 1 &&
+          [0, 1].includes(result.hits)
+        ) {
+          outcomes.push(result.hits);
+        }
+      }
+
+      if (
+        !outcomes.length ||
+        !outcomes.every(v => v === outcomes[0])
+      ) continue;
+
+      x.won = outcomes[0] === 1;
+      x.status = "settled";
+      x.settledAt = new Date(now).toISOString();
+
+      updated++;
+    }
+
+    if (updated > 0) {
+      if (!writeStorage(key, rows)) {
+        throw new Error("Esiti non salvati");
+      }
+
+      console.log("V92.7.3 Esiti verificati:", updated);
+    }
+
+  } catch (error) {
+    console.warn("V92.7.3 Results:", error);
+  }
+  }
 
 const savedSettings = readStorage(
   STORAGE.settings, {}
@@ -4928,7 +5035,7 @@ report.push(
         freshMatches,
         archives
       );
-
+v927SettleMultisport(archives);
       report.push(
         "\nANTI-FALSE 2.0\n" +
         "Nuove tendenze registrate: " +
@@ -5347,7 +5454,7 @@ autoHistoryTask = collectAutoHistory()
         );
 
       await ANTI_FALSE.update([], archives);
-
+v927SettleMultisport(archives);
       if (!byId("antiFalsePanel").hidden) {
         await renderAntiFalse();
       }
