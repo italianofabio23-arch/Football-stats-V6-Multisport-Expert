@@ -284,6 +284,90 @@ const server = http.createServer(
           error: "Accesso non autorizzato"
         });
       }
+      // V171.3 - NCAA API CONNECTION
+
+if (url.pathname === "/api/ncaa/test") {
+
+  const ncaaKey = process.env.CBBD_API_KEY;
+
+  if (!ncaaKey) {
+    return sendJSON(res, 503, {
+      error: "Chiave NCAA non configurata"
+    });
+  }
+
+  const cacheKey = "v171_ncaa_test";
+  const cached = readCache(cacheKey);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  try {
+
+    const target = new URL(
+      "https://api.collegebasketballdata.com/games"
+    );
+
+    target.searchParams.set("season", "2027");
+    target.searchParams.set("team", "Duke");
+    target.searchParams.set("status", "final");
+
+    const response = await fetch(target, {
+      headers: {
+        Authorization: "Bearer " + ncaaKey,
+        Accept: "application/json"
+      },
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!response.ok) {
+      return sendJSON(res, response.status, {
+        error: "NCAA HTTP " + response.status
+      });
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("Risposta NCAA non valida");
+    }
+
+    const games = data.filter(g =>
+      g.season === 2027 &&
+      g.status === "final" &&
+      Date.parse(g.startDate) < Date.now() &&
+      Number.isInteger(g.homePoints) &&
+      Number.isInteger(g.awayPoints)
+    );
+
+    const result = {
+      connected: true,
+      source: "CollegeBasketballData",
+      season: "2026-2027",
+      received: data.length,
+      completed: games.length,
+      withPeriods: games.filter(g =>
+        Array.isArray(g.homePeriodPoints) &&
+        Array.isArray(g.awayPeriodPoints) &&
+        g.homePeriodPoints.length >= 2 &&
+        g.awayPeriodPoints.length >= 2
+      ).length
+    };
+
+    if (games.length) {
+      writeCache(cacheKey, result);
+    }
+
+    return sendJSON(res, 200, result);
+
+  } catch (error) {
+
+    return sendJSON(res, 503, {
+      error: "Connessione NCAA non disponibile"
+    });
+  }
+}
 // V147 - BALLDONTLIE NBA CONNECTION
 
 if (url.pathname === "/api/nba/test") {
