@@ -915,6 +915,15 @@ archives[sport] = {
 testNBA: () => request("/api/nba/test"),
     testNCAA: () => request("/api/ncaa/test"),
     getNCAATeams: () => request("/api/ncaa/teams"),
+    getNCAAHistory: (from, to) => {
+  const params = new URLSearchParams({
+    from, to
+  });
+
+  return request(
+    "/api/ncaa/history?" + params.toString()
+  );
+},
     // V148 - NBA HISTORY CLIENT
     // V160 - NBA TEAM REGISTRY CLIENT
     getNBATeams: (league, season) => {
