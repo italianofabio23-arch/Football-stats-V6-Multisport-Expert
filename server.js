@@ -368,6 +368,88 @@ if (url.pathname === "/api/ncaa/test") {
     });
   }
 }
+      // V171.4 - NCAA TEAM REGISTRY
+
+if (url.pathname === "/api/ncaa/teams") {
+
+  const ncaaKey = process.env.CBBD_API_KEY;
+
+  if (!ncaaKey) {
+    return sendJSON(res, 503, {
+      error: "Chiave NCAA non configurata"
+    });
+  }
+
+  const key = "v171_ncaa_teams_2027";
+  const cached = readCache(key);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  try {
+
+    const target = new URL(
+      "https://api.collegebasketballdata.com/teams"
+    );
+
+    target.searchParams.set("season", "2027");
+
+    const response = await fetch(target, {
+      headers: {
+        Authorization: "Bearer " + ncaaKey,
+        Accept: "application/json"
+      },
+      signal: AbortSignal.timeout(20000)
+    });
+
+    if (!response.ok) {
+      return sendJSON(res, response.status, {
+        error: "NCAA Teams HTTP " + response.status
+      });
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("Registro NCAA non valido");
+    }
+
+    const teams = data.filter(t =>
+      Number.isSafeInteger(t.id) &&
+      t.id > 0 &&
+      typeof t.school === "string" &&
+      t.school.trim()
+    ).map(t => ({
+      id: t.id,
+      school: t.school,
+      mascot: t.mascot,
+      name: t.displayName,
+      shortName: t.shortDisplayName,
+      conference: t.conference,
+      sourceId: t.sourceId
+    }));
+
+    const result = {
+      source: "CollegeBasketballData",
+      season: 2027,
+      count: teams.length,
+      teams
+    };
+
+    if (teams.length) {
+      writeCache(key, result);
+    }
+
+    return sendJSON(res, 200, result);
+
+  } catch (error) {
+
+    return sendJSON(res, 503, {
+      error: "Registro squadre NCAA non disponibile"
+    });
+  }
+}
 // V147 - BALLDONTLIE NBA CONNECTION
 
 if (url.pathname === "/api/nba/test") {
