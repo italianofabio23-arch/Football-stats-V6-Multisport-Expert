@@ -4469,36 +4469,58 @@ for (const match of matches) {
   const recentCutoff =
     now - 60 * 86400000;
 
-  const direct = nbaDirect.filter(g =>
-    String(g.league?.id) ===
-      String(match.leagueId) &&
-    g.league?.season === String(match.season)
+  // V171.1 - SMART NBA HISTORY RECOVERY
+
+const sameSeason = g =>
+  String(g.league?.id) ===
+    String(match.leagueId) &&
+  String(g.league?.season ?? "") ===
+    String(match.season) &&
+  Date.parse(g.date) < now &&
+  (!isNBA ||
+    Date.parse(g.date) >= recentCutoff);
+
+const direct = nbaDirect.filter(sameSeason);
+
+try {
+
+  let games = history.filter(sameSeason);
+
+  let analysis = BASKET_ENGINE.analyze(
+    match, games
   );
 
-  const source = isNBA && direct.length
-    ? direct
-    : history;
+  if (isNBA && direct.length) {
 
-  const games = source.filter(game => {
-
-    const playedAt = Date.parse(game.date);
-
-    return (
-      String(game.league?.id) ===
-        String(match.leagueId) &&
-      Number.isFinite(playedAt) &&
-      playedAt < now &&
-      (!isNBA || playedAt >= recentCutoff)
+    const alternative = BASKET_ENGINE.analyze(
+      match, direct
     );
-  });
 
-     try {
+    const quality = a => Math.min(
+      a?.home?.last20?.sample || 0,
+      a?.away?.last20?.sample || 0
+    );
 
-        const analysis =
-          BASKET_ENGINE.analyze(
-            match,
-            games
-          );
+    if (
+      alternative &&
+      quality(alternative) >= quality(analysis)
+    ) {
+      games = direct;
+      analysis = alternative;
+    }
+  }
+
+  if (isNBA) {
+    report.push(
+      "V171.1 NBA: " +
+      match.home + " - " + match.away +
+      " | Casa: " +
+      (analysis?.home?.last20?.sample || 0) +
+      "/20 | Ospite: " +
+      (analysis?.away?.last20?.sample || 0) +
+      "/20"
+    );
+  }
 
         if (!analysis) continue;
 // V168 - NBA LEAGUE COMPARISON
