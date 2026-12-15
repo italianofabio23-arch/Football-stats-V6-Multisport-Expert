@@ -486,7 +486,88 @@ return ANOMALY_DETECTOR
 });
 
 setText("resultsCount", matches.length);
-  
+  // V171 - MULTISPORT RECOVERY GUARDIAN
+
+const recovery = document.createElement("details");
+
+recovery.open = true;
+
+recovery.style.cssText =
+  "padding:14px;margin:12px 0;" +
+  "border:1px solid #38bdf8;" +
+  "border-radius:12px;background:#0b1524;";
+
+addText(
+  recovery,
+  "summary",
+  "🛡️ MULTISPORT RECOVERY GUARDIAN"
+).style.color = "#38bdf8";
+
+for (const [sport, league, label] of [
+  ["basketball", "NBA", "🏀 NBA"],
+  ["basketball", "NCAA", "🏀 NCAA"],
+  ["hockey", null, "🏒 HOCKEY"],
+  ["baseball", null, "⚾ BASEBALL"]
+]) {
+
+  const received = availableMatches().filter(m =>
+    m.sport === sport &&
+    m.status === "scheduled" &&
+    (!league ||
+      String(m.league || "")
+        .trim().toUpperCase() === league)
+  );
+
+  const ready = received.filter(m => {
+    const analysis =
+      m.basketAnalysis ||
+      m.hockeyAnalysis ||
+      m.baseballAnalysis;
+
+    return analysis?.sufficientData === true;
+  });
+
+  const visible = received.filter(m =>
+    matches.some(x => x.id === m.id)
+  );
+
+  recovery.appendChild(
+    document.createElement("hr")
+  );
+
+  addText(recovery, "h3", label);
+
+  addText(recovery, "p",
+    "Partite future salvate: " + received.length);
+
+  addText(recovery, "p",
+    "Dati sufficienti: " + ready.length);
+
+  addText(recovery, "p",
+    "Visibili: " + visible.length);
+
+  addText(recovery, "p",
+    "Escluse dai filtri: " +
+    (received.length - visible.length));
+
+  if (!received.length) {
+    addText(recovery, "small",
+      "Nessuna partita futura in memoria."
+    ).style.color = "#fb923c";
+  }
+}
+
+const scanReport = window.v171ScanReport;
+
+if (Array.isArray(scanReport)) {
+  const log = addText(
+    recovery, "p", scanReport.join("\n")
+  );
+
+  log.style.whiteSpace = "pre-wrap";
+}
+
+container.appendChild(recovery);
     
 // V170 - BASKET PREDICTIVE DASHBOARD
 const basketPanel = document.createElement("div");
@@ -2210,7 +2291,7 @@ async function scanMatches() {
           "Memoria precedente conservata."
     );
 
-    
+    window.v171ScanReport = report.slice();
     setText(
       "analysisReport",
       "V6 MULTISPORT EXPERT\n\n" +
