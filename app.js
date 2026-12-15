@@ -6171,6 +6171,59 @@ nbaTestBtn.onclick = async () => {
     nbaTestBtn.disabled = false;
   }
 };
+// V171.3.1 - NCAA API TEST
+
+const ncaaTestBtn = document.createElement("button");
+
+ncaaTestBtn.type = "button";
+ncaaTestBtn.className = "scan-button";
+ncaaTestBtn.textContent = "🏀 TEST NCAA API";
+ncaaTestBtn.style.marginTop = "12px";
+
+byId("multiSeasonReport").before(ncaaTestBtn);
+
+ncaaTestBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  ncaaTestBtn.disabled = true;
+
+  out.textContent = "Connessione NCAA...";
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    const data = await API_CLIENT.testNCAA();
+
+    if (data.connected !== true) {
+      throw new Error("Connessione non confermata");
+    }
+
+    out.textContent = [
+      "NCAA DATA RECOVERY V171.3.1",
+      "",
+      "Connessione: OK",
+      "Fonte: " + data.source,
+      "Stagione: " + data.season,
+      "Partite ricevute: " + data.received,
+      "Partite concluse: " + data.completed,
+      "Partite con periodi: " + data.withPeriods,
+      "",
+      data.completed > 0
+        ? "TEST COMPLETATO"
+        : "DATI STORICI NON DISPONIBILI"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent = "NCAA API: " + error.message;
+
+  } finally {
+
+    ncaaTestBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
