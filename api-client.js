@@ -913,6 +913,7 @@ archives[sport] = {
     getStatus,
     // V147 - NBA API TEST
 testNBA: () => request("/api/nba/test"),
+    testNCAA: () => request("/api/ncaa/test"),
     // V148 - NBA HISTORY CLIENT
     // V160 - NBA TEAM REGISTRY CLIENT
     getNBATeams: (league, season) => {
