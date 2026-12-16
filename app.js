@@ -6465,8 +6465,27 @@ ncaaHistoryBtn.onclick = async () => {
     const iso = time =>
       new Date(time).toISOString().slice(0, 10);
 
-    const from = iso(today.getTime() - 14 * DAY);
-    const to = iso(today.getTime() - DAY);
+    // V171.6.1 - NCAA HISTORY RANGE
+
+const to = prompt(
+  "Data finale storico NCAA (AAAA-MM-GG)",
+  iso(today.getTime() - 15 * DAY)
+);
+
+if (to === null) return;
+
+const end = Date.parse(to + "T00:00:00Z");
+
+if (
+  !Number.isFinite(end) ||
+  iso(end) !== to ||
+  end >= today.getTime() ||
+  end - 13 * DAY < Date.parse("2026-07-01")
+) {
+  throw new Error("Data archivio non valida");
+}
+
+const from = iso(end - 13 * DAY);
 
     out.textContent = "Recupero storico NCAA...";
 
@@ -6513,7 +6532,7 @@ ncaaHistoryBtn.onclick = async () => {
     }
 
     out.textContent = [
-      "NCAA SMART HISTORY V171.5.1",
+      "NCAA SMART HISTORY V171.6.1",
       "",
       "Fonte: " + data.source,
       "Dal: " + from,
