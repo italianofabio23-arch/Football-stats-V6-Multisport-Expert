@@ -6539,6 +6539,205 @@ ncaaHistoryBtn.onclick = async () => {
     ncaaHistoryBtn.disabled = false;
   }
 };
+// V171.6 - NCAA HISTORY VALIDATOR
+
+const ncaaValidateBtn =
+  document.createElement("button");
+
+ncaaValidateBtn.type = "button";
+ncaaValidateBtn.className = "scan-button";
+
+ncaaValidateBtn.textContent =
+  "✅ VALIDA STORICO NCAA";
+
+ncaaValidateBtn.style.marginTop = "12px";
+
+ncaaHistoryBtn.after(ncaaValidateBtn);
+
+ncaaValidateBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  ncaaValidateBtn.disabled = true;
+
+  try {
+
+    const endDate = prompt(
+      "Data finale archivio NCAA (AAAA-MM-GG)",
+      new Date(Date.now() - 86400000)
+        .toISOString().slice(0, 10)
+    );
+
+    if (endDate === null) return;
+
+    const end = Date.parse(
+      endDate + "T00:00:00Z"
+    );
+
+    if (
+      !Number.isFinite(end) ||
+      new Date(end).toISOString()
+        .slice(0, 10) !== endDate
+    ) {
+      throw new Error("Data non valida");
+    }
+
+    const from = new Date(
+      end - 13 * 86400000
+    ).toISOString().slice(0, 10);
+
+    const stage = (await SMART_CACHE.load(
+      "ncaa_stage_v171_2027_" +
+      from + "_" + endDate
+    ))?.data;
+
+    const mapping = (await SMART_CACHE.load(
+      "ncaa_team_mapping_v171_2027"
+    ))?.data;
+
+    if (
+      stage?.source !== "CollegeBasketballData" ||
+      stage.season !== 2027 ||
+      !Array.isArray(stage.games) ||
+      !stage.games.length
+    ) {
+      throw new Error("Archivio NCAA assente");
+    }
+
+    if (
+      mapping?.season !== 2027 ||
+      !Array.isArray(mapping.teams) ||
+      !mapping.teams.length
+    ) {
+      throw new Error("Mapping NCAA assente");
+    }
+
+    const ids = new Set(
+      mapping.teams.map(t => t.ncaaId)
+    );
+
+    const accepted = [];
+    const seen = new Set();
+
+    let rejected = 0;
+    let duplicates = 0;
+    let completePeriods = 0;
+    let mappedBoth = 0;
+    let mappedOne = 0;
+
+    const valid = n =>
+      Number.isInteger(n) && n >= 0;
+
+    const sum = a =>
+      a.reduce((total, n) => total + n, 0);
+
+    for (const g of stage.games) {
+
+      const date = Date.parse(g.startDate);
+
+      if (
+        !Number.isSafeInteger(g.id) ||
+        g.season !== 2027 ||
+        g.status !== "final" ||
+        !Number.isFinite(date) ||
+        date >= Date.now() ||
+        date < Date.parse(from) ||
+        date >= end + 86400000 ||
+        !Number.isSafeInteger(g.homeTeamId) ||
+        !Number.isSafeInteger(g.awayTeamId) ||
+        g.homeTeamId === g.awayTeamId ||
+        !valid(g.homePoints) ||
+        !valid(g.awayPoints) ||
+        g.homePoints === g.awayPoints ||
+        g.homePoints === 0 ||
+        g.awayPoints === 0
+      ) {
+        rejected++;
+        continue;
+      }
+
+      if (seen.has(g.id)) {
+        duplicates++;
+        continue;
+      }
+
+      seen.add(g.id);
+
+      const h = g.homePeriodPoints;
+      const a = g.awayPeriodPoints;
+
+      const periodsOK =
+        Array.isArray(h) &&
+        Array.isArray(a) &&
+        h.length >= 2 &&
+        h.length === a.length &&
+        h.every(valid) &&
+        a.every(valid) &&
+        sum(h) === g.homePoints &&
+        sum(a) === g.awayPoints;
+
+      if (periodsOK) completePeriods++;
+
+      const homeMapped = ids.has(g.homeTeamId);
+      const awayMapped = ids.has(g.awayTeamId);
+
+      if (homeMapped && awayMapped) {
+        mappedBoth++;
+      } else if (homeMapped || awayMapped) {
+        mappedOne++;
+      }
+
+      accepted.push({
+        ...g,
+        periodsVerified: periodsOK
+      });
+    }
+
+    if (!accepted.length) {
+      throw new Error("Nessuna partita valida");
+    }
+
+    await SMART_CACHE.save(
+      "ncaa_valid_v171_2027_" +
+      from + "_" + endDate,
+      {
+        source: "CollegeBasketballData",
+        season: 2027,
+        from,
+        to: endDate,
+        validatedAt: new Date().toISOString(),
+        games: accepted
+      }
+    );
+
+    out.textContent = [
+      "NCAA HISTORY VALIDATOR V171.6",
+      "",
+      "Partite controllate: " + stage.games.length,
+      "Risultati validi: " + accepted.length,
+      "Periodi coerenti: " + completePeriods,
+      "Periodi non verificati: " +
+        (accepted.length - completePeriods),
+      "Entrambe le squadre associate: " + mappedBoth,
+      "Una squadra associata: " + mappedOne,
+      "Duplicati: " + duplicates,
+      "Scartate: " + rejected,
+      "",
+      "MEMORIA INDEXEDDB: OK",
+      "VALIDAZIONE COMPLETATA",
+      "Richieste API: 0"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NCAA VALIDATOR: " + error.message;
+
+  } finally {
+
+    ncaaValidateBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
