@@ -4381,7 +4381,25 @@ report.push(
   "NBA V167 - Archivio diretto: " +
   nbaDirect.length
 );
+// V171.7.1 - NCAA HISTORY LOADER
 
+let ncaaDirect = [];
+
+try {
+
+  ncaaDirect = await v171LoadNCAAHistory();
+
+  report.push(
+    "NCAA V171.7.1 - Archivio compatibile: " +
+    ncaaDirect.length + " partite"
+  );
+
+} catch (error) {
+
+  report.push(
+    "NCAA V171.7.1: " + error.message
+  );
+}
 // V170 - VERIFICA ESITI BASKET
 try {
   const key = "v170_basket_study_history";
