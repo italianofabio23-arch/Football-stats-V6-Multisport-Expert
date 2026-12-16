@@ -6757,6 +6757,164 @@ ncaaValidateBtn.onclick = async () => {
     ncaaValidateBtn.disabled = false;
   }
 };
+// V171.6.2 - NCAA GLOBAL HISTORY
+
+const ncaaGlobalBtn =
+  document.createElement("button");
+
+ncaaGlobalBtn.type = "button";
+ncaaGlobalBtn.className = "scan-button";
+
+ncaaGlobalBtn.textContent =
+  "🏀 UNISCI ARCHIVI NCAA";
+
+ncaaGlobalBtn.style.marginTop = "12px";
+
+ncaaValidateBtn.after(ncaaGlobalBtn);
+
+ncaaGlobalBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  ncaaGlobalBtn.disabled = true;
+
+  try {
+
+    const dates = [
+      "2026-11-03",
+      "2026-11-17",
+      "2026-12-01",
+      "2026-12-15"
+    ];
+
+    const unique = new Map();
+    const report = [];
+    const missing = [];
+
+    for (const to of dates) {
+
+      const from = new Date(
+        Date.parse(to + "T00:00:00Z") -
+        13 * 86400000
+      ).toISOString().slice(0, 10);
+
+      const archive = (await SMART_CACHE.load(
+        "ncaa_valid_v171_2027_" +
+        from + "_" + to
+      ))?.data;
+
+      if (
+        archive?.source !== "CollegeBasketballData" ||
+        archive.season !== 2027 ||
+        archive.from !== from ||
+        archive.to !== to ||
+        !Array.isArray(archive.games) ||
+        !archive.games.length
+      ) {
+        missing.push(to);
+        continue;
+      }
+
+      for (const g of archive.games) {
+
+        if (unique.has(String(g.id))) {
+          throw new Error(
+            "Duplicato tra archivi: " + g.id
+          );
+        }
+
+        unique.set(String(g.id), g);
+      }
+
+      report.push(
+        from + " / " + to +
+        ": " + archive.games.length
+      );
+    }
+
+    if (missing.length) {
+      throw new Error(
+        "Archivi mancanti: " + missing.join(", ")
+      );
+    }
+
+    const games = [...unique.values()].sort(
+      (a, b) =>
+        Date.parse(a.startDate) -
+        Date.parse(b.startDate)
+    );
+
+    const mapping = (await SMART_CACHE.load(
+      "ncaa_team_mapping_v171_2027"
+    ))?.data;
+
+    if (
+      mapping?.season !== 2027 ||
+      !Array.isArray(mapping.teams)
+    ) {
+      throw new Error("Mapping NCAA assente");
+    }
+
+    let ready10 = 0;
+    let ready20 = 0;
+
+    for (const team of mapping.teams) {
+
+      const sample = games.filter(g =>
+        g.homeTeamId === team.ncaaId ||
+        g.awayTeamId === team.ncaaId
+      ).length;
+
+      if (sample >= 10) ready10++;
+      if (sample >= 20) ready20++;
+    }
+
+    await SMART_CACHE.save(
+      "ncaa_global_valid_v171_2027",
+      {
+        source: "CollegeBasketballData",
+        season: 2027,
+        from: "2026-10-21",
+        to: "2026-12-15",
+        mergedAt: new Date().toISOString(),
+        games
+      }
+    );
+
+    out.textContent = [
+      "NCAA GLOBAL HISTORY V171.6.2",
+      "",
+      ...report,
+      "",
+      "Archivi uniti: 4/4",
+      "Totale storico: " + games.length,
+      "Periodi coerenti: " +
+        games.filter(g =>
+          g.periodsVerified === true
+        ).length,
+      "",
+      "Squadre associate: " +
+        mapping.teams.length,
+      "Squadre con almeno 10 partite: " +
+        ready10,
+      "Squadre con almeno 20 partite: " +
+        ready20,
+      "",
+      "MEMORIA INDEXEDDB: OK",
+      "ARCHIVIO UNIFICATO",
+      "Richieste API: 0"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NCAA GLOBAL: " + error.message;
+
+  } finally {
+
+    ncaaGlobalBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
