@@ -6915,6 +6915,136 @@ ncaaGlobalBtn.onclick = async () => {
     ncaaGlobalBtn.disabled = false;
   }
 };
+// V171.7 - NCAA ENGINE ADAPTER
+
+async function v171LoadNCAAHistory() {
+
+  const archive = (await SMART_CACHE.load(
+    "ncaa_global_valid_v171_2027"
+  ))?.data;
+
+  const mapping = (await SMART_CACHE.load(
+    "ncaa_team_mapping_v171_2027"
+  ))?.data;
+
+  if (
+    archive?.source !== "CollegeBasketballData" ||
+    archive.season !== 2027 ||
+    !Array.isArray(archive.games) ||
+    mapping?.source !== "CollegeBasketballData" ||
+    mapping.season !== 2027 ||
+    !Array.isArray(mapping.teams)
+  ) {
+    throw new Error("Archivio NCAA non disponibile");
+  }
+
+  const ids = new Map();
+  const localIds = new Set();
+
+  for (const t of mapping.teams) {
+
+    const local = String(t.localId);
+
+    if (
+      !/^\d+$/.test(local) ||
+      !Number.isSafeInteger(t.ncaaId) ||
+      t.ncaaId <= 0 ||
+      ids.has(t.ncaaId) ||
+      localIds.has(local)
+    ) {
+      throw new Error("Mapping NCAA incoerente");
+    }
+
+    ids.set(t.ncaaId, local);
+    localIds.add(local);
+  }
+
+  const resolveId = id =>
+    ids.get(id) || "ncaa-cbb-" + id;
+
+  const valid = n =>
+    Number.isInteger(n) && n >= 0;
+
+  const sum = a =>
+    a.reduce((total, n) => total + n, 0);
+
+  const games = [];
+  const seen = new Set();
+
+  for (const g of archive.games) {
+
+    const h = g.homePeriodPoints;
+    const a = g.awayPeriodPoints;
+
+    if (
+      g.season !== 2027 ||
+      g.status !== "final" ||
+      !Number.isSafeInteger(g.id) ||
+      seen.has(g.id) ||
+      !Number.isFinite(Date.parse(g.startDate)) ||
+      Date.parse(g.startDate) >= Date.now() ||
+      !Number.isSafeInteger(g.homeTeamId) ||
+      !Number.isSafeInteger(g.awayTeamId) ||
+      g.homeTeamId === g.awayTeamId ||
+      g.periodsVerified !== true ||
+      !Array.isArray(h) ||
+      !Array.isArray(a) ||
+      h.length < 2 ||
+      h.length !== a.length ||
+      !h.every(valid) ||
+      !a.every(valid) ||
+      sum(h) !== g.homePoints ||
+      sum(a) !== g.awayPoints ||
+      g.homePoints === g.awayPoints
+    ) continue;
+
+    const overtime = h.length > 2;
+
+    if (
+      overtime &&
+      h[0] + h[1] !== a[0] + a[1]
+    ) continue;
+
+    const scores = (p, total) => ({
+      quarter_1: 0,
+      quarter_2: p[0],
+      quarter_3: 0,
+      quarter_4: p[1],
+      over_time: sum(p.slice(2)),
+      total
+    });
+
+    seen.add(g.id);
+
+    games.push({
+      id: "cbb-" + g.id,
+      source: "CollegeBasketballData",
+      date: g.startDate,
+      status: {
+        short: overtime ? "AOT" : "FT"
+      },
+      league: {
+        id: 116,
+        name: "NCAA",
+        season: "2026-2027"
+      },
+      teams: {
+        home: {
+          id: resolveId(g.homeTeamId)
+        },
+        away: {
+          id: resolveId(g.awayTeamId)
+        }
+      },
+      scores: {
+        home: scores(h, g.homePoints),
+        away: scores(a, g.awayPoints)
+      }
+    });
+  }
+
+  return games;
+        }
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
