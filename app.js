@@ -4484,11 +4484,42 @@ const direct = nbaDirect.filter(sameSeason);
 
 try {
 
-  let games = history.filter(sameSeason);
+// V171.7.1 - NCAA ANALYSIS ACTIVATION
 
-  let analysis = BASKET_ENGINE.analyze(
-    match, games
+const isNCAA =
+  String(match.league || "")
+    .trim().toUpperCase() === "NCAA";
+
+let games = history.filter(sameSeason);
+
+const ncaaGames = isNCAA
+  ? ncaaDirect.filter(sameSeason)
+  : [];
+
+if (ncaaGames.length > 0) {
+  games = ncaaGames;
+}
+
+let analysis = BASKET_ENGINE.analyze(
+  match, games
+);
+
+if (isNCAA && analysis) {
+
+  analysis.historySource = ncaaGames.length
+    ? "CollegeBasketballData"
+    : "API-SPORTS";
+
+  report.push(
+    "V171.7.1 NCAA: " +
+    match.home + " - " + match.away +
+    " | Casa: " +
+    (analysis.home?.last20?.sample || 0) +
+    "/20 | Ospite: " +
+    (analysis.away?.last20?.sample || 0) +
+    "/20 | " + analysis.historySource
   );
+}
 
   if (isNBA && direct.length) {
 
