@@ -7226,6 +7226,131 @@ out.textContent = lines.join("\n");
     ncaaDiagBtn.disabled = false;
   }
 };
+// V173.1 - EUROLEAGUE HISTORY & BACKUP
+
+const euroBtn = document.createElement("button");
+
+euroBtn.type = "button";
+euroBtn.className = "scan-button";
+euroBtn.textContent = "🏀 RECUPERA STORICO EUROLEAGUE";
+euroBtn.style.marginTop = "12px";
+
+ncaaDiagBtn.after(euroBtn);
+
+const euroDownload = document.createElement("a");
+
+euroDownload.textContent = "💾 SCARICA BACKUP EUROLEAGUE";
+euroDownload.style.cssText =
+  "display:none;color:#38bdf8;padding:15px;";
+
+euroBtn.after(euroDownload);
+
+let euroBackupUrl = null;
+
+euroBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  euroBtn.disabled = true;
+
+  try {
+
+    await API_CLIENT.restoreToken();
+
+    const matches = availableMatches().filter(m =>
+      m.sport === "basketball" &&
+      String(m.league || "")
+        .toUpperCase()
+        .replace(/\s/g, "") === "EUROLEAGUE"
+    );
+
+    const keys = new Set(
+      matches.map(m =>
+        String(m.leagueId) + "|" + String(m.season)
+      )
+    );
+
+    if (keys.size !== 1) {
+      throw new Error(
+        "Campionato o stagione da verificare"
+      );
+    }
+
+    const [league, season] =
+      [...keys][0].split("|");
+
+    out.textContent =
+      "Recupero storico EuroLeague...";
+
+    const data = await API_CLIENT.getSeasonHistory(
+      "basketball",
+      league,
+      season,
+      6
+    );
+
+    const games = BASKET_ENGINE.prepareHistory(
+      data.games,
+      Date.now()
+    );
+
+    if (!games.length) {
+      throw new Error(
+        "Nessun risultato storico disponibile"
+      );
+    }
+
+    const backup = {
+      version: "173.1",
+      competition: "EUROLEAGUE",
+      sport: "basketball",
+      league,
+      season,
+      createdAt: new Date().toISOString(),
+      games
+    };
+
+    if (euroBackupUrl) {
+      URL.revokeObjectURL(euroBackupUrl);
+    }
+
+    euroBackupUrl = URL.createObjectURL(
+      new Blob(
+        [JSON.stringify(backup)],
+        {type: "application/json"}
+      )
+    );
+
+    euroDownload.href = euroBackupUrl;
+
+    euroDownload.download =
+      "EUROLEAGUE_BACKUP_" + season + ".json";
+
+    euroDownload.style.display = "block";
+
+    out.textContent = [
+      "EUROLEAGUE HISTORY V173.1",
+      "",
+      "Campionato ID: " + league,
+      "Stagione: " + season,
+      "Fonte: " + data.source,
+      "Risultati storici: " + games.length,
+      "Richieste al server: " + data.requests,
+      "",
+      "BACKUP DISPONIBILE",
+      "Archivio da validare"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "EUROLEAGUE: " + error.message;
+
+  } finally {
+
+    euroBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
