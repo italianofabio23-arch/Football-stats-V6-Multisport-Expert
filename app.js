@@ -7094,6 +7094,83 @@ async function v171LoadNCAAHistory() {
 
   return games;
         }
+// V171.7.2 - NCAA ENGINE DIAGNOSTIC
+
+const ncaaDiagBtn =
+  document.createElement("button");
+
+ncaaDiagBtn.type = "button";
+ncaaDiagBtn.className = "scan-button";
+
+ncaaDiagBtn.textContent =
+  "🏀 DIAGNOSTICA NCAA (0 API)";
+
+ncaaDiagBtn.style.marginTop = "12px";
+
+ncaaGlobalBtn.after(ncaaDiagBtn);
+
+ncaaDiagBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  ncaaDiagBtn.disabled = true;
+
+  try {
+
+    const games = await v171LoadNCAAHistory();
+
+    const matches = availableMatches()
+      .filter(m =>
+        m.sport === "basketball" &&
+        m.status === "scheduled" &&
+        String(m.league || "")
+          .trim().toUpperCase() === "NCAA"
+      );
+
+    const report = [];
+    let ready = 0;
+
+    for (const m of matches) {
+
+      const a = BASKET_ENGINE.analyze(
+        m, games
+      );
+
+      const h = a?.home?.last20?.sample || 0;
+      const v = a?.away?.last20?.sample || 0;
+
+      if (a?.sufficientData) ready++;
+
+      report.push(
+        m.home + " - " + m.away +
+        "\nCampionato: " + m.leagueId +
+        " | Stagione: " + m.season +
+        "\nCasa: " + h + "/20" +
+        " | Ospite: " + v + "/20\n"
+      );
+    }
+
+    out.textContent = [
+      "NCAA ENGINE DIAGNOSTIC V171.7.2",
+      "",
+      "Storico compatibile: " + games.length,
+      "Partite future: " + matches.length,
+      "Analizzabili: " + ready,
+      "",
+      ...report,
+      "Richieste API: 0"
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent =
+      "NCAA DIAGNOSTIC: " + error.message;
+
+  } finally {
+
+    ncaaDiagBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
