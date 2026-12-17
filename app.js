@@ -684,7 +684,7 @@ for (let i = 0; i < state.days; i++) {
     day.toLocaleDateString("it-IT")
   );
 
-  for (const league of ["NBA","NCAA"]) {
+  for (const league of ["NBA","EUROLEAGUE"]) {
     const games = daily.filter(m =>
       String(m.league || "").trim().toUpperCase() === league
     );
