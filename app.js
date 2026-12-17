@@ -505,7 +505,7 @@ addText(
 
 for (const [sport, league, label] of [
   ["basketball", "NBA", "🏀 NBA"],
-  ["basketball", "NCAA", "🏀 NCAA"],
+  ["basketball", "EUROLEAGUE", "🏀 EUROLEAGUE"],
   ["hockey", null, "🏒 HOCKEY"],
   ["baseball", null, "⚾ BASEBALL"]
 ]) {
