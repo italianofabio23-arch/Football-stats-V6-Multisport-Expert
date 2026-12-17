@@ -7351,6 +7351,75 @@ euroBtn.onclick = async () => {
     euroBtn.disabled = false;
   }
 };
+// V174 - NHL HISTORY TEST
+
+const nhlTestBtn = document.createElement("button");
+
+nhlTestBtn.type = "button";
+nhlTestBtn.className = "scan-button";
+nhlTestBtn.textContent = "🏒 TEST STORICO NHL";
+nhlTestBtn.style.marginTop = "12px";
+
+euroDownload.after(nhlTestBtn);
+
+nhlTestBtn.onclick = async () => {
+
+  const out = byId("multiSeasonReport");
+
+  nhlTestBtn.disabled = true;
+
+  try {
+
+    const matches = availableMatches().filter(m =>
+      m.sport === "hockey" &&
+      String(m.league || "")
+        .trim().toUpperCase() === "NHL"
+    );
+
+    const match = matches.find(m =>
+      m.leagueId && m.season
+    );
+
+    if (!match) {
+      throw new Error("NHL non presente nel calendario");
+    }
+
+    await API_CLIENT.restoreToken();
+
+    out.textContent = "Test storico NHL...";
+
+    const data = await API_CLIENT.getSeasonHistory(
+      "hockey",
+      match.leagueId,
+      match.season,
+      6
+    );
+
+    const games = HOCKEY_ENGINE.prepareHistory(
+      data.games,
+      Date.now()
+    );
+
+    out.textContent = [
+      "NHL HISTORY TEST V174",
+      "",
+      "Campionato ID: " + match.leagueId,
+      "Stagione: " + match.season,
+      "Partite future: " + matches.length,
+      "Risultati storici: " + games.length,
+      "Fonte: " + data.source,
+      "Richieste server: " + data.requests
+    ].join("\n");
+
+  } catch (error) {
+
+    out.textContent = "NHL: " + error.message;
+
+  } finally {
+
+    nhlTestBtn.disabled = false;
+  }
+};
 // V148 - NBA TEAM MAPPING
 
 function v148NbaName(value) {
