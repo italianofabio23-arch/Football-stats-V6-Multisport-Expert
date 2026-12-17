@@ -5881,7 +5881,7 @@ function loadMultiSeasonLeagues() {
     // V156 - SOLO NBA E NCAA
     if (
       match.sport === "basketball" &&
-      !["NBA", "NCAA"].includes(
+      !["NBA", "EUROLEAGUE", "EURO LEAGUE"].includes(
         String(match.league || "")
           .trim().toUpperCase()
       )
