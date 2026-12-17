@@ -7163,8 +7163,63 @@ ncaaDiagBtn.onclick = async () => {
 
   } catch (error) {
 
-    out.textContent =
-      "NCAA DIAGNOSTIC: " + error.message;
+    const lines = [
+  "NCAA STORAGE GUARDIAN V171.7.4",
+  "",
+  "Errore: " + error.message,
+  ""
+];
+
+for (const to of [
+  "2026-11-03",
+  "2026-11-17",
+  "2026-12-01",
+  "2026-12-15"
+]) {
+
+  const from = new Date(
+    Date.parse(to + "T00:00:00Z") -
+    13 * 86400000
+  ).toISOString().slice(0, 10);
+
+  for (const type of ["stage", "valid"]) {
+
+    const record = (await SMART_CACHE.load(
+      "ncaa_" + type + "_v171_2027_" +
+      from + "_" + to
+    ))?.data;
+
+    lines.push(
+      to + " | " +
+      (type === "stage" ? "Originale" : "Validato") +
+      ": " +
+      (Array.isArray(record?.games)
+        ? record.games.length + " partite"
+        : "ASSENTE")
+    );
+  }
+}
+
+const mapping = (await SMART_CACHE.load(
+  "ncaa_team_mapping_v171_2027"
+))?.data;
+
+lines.push(
+  "",
+  "Mapping: " +
+  (mapping?.teams?.length || 0)
+);
+
+const persisted =
+  await navigator.storage?.persisted?.();
+
+lines.push(
+  "Memoria persistente: " +
+  (persisted ? "ATTIVA" : "NON CONFERMATA"),
+  "Richieste API: 0"
+);
+
+out.textContent = lines.join("\n");
 
   } finally {
 
