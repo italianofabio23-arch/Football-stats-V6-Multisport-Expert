@@ -2093,12 +2093,128 @@ function updateCacheStatus() {
   }
 }
 
+function renderNBAClean() {
+  const box = byId("resultsContainer");
+  const matches = availableMatches()
+    .filter(m => m.status === "scheduled");
+
+  const technical = document.createElement("details");
+  addText(technical, "summary", "⚙️ Dettagli tecnici");
+  technical.append(...box.childNodes);
+
+  const heading = document.querySelector(
+    ".results-panel .section-header h2"
+  );
+
+  if (heading) heading.textContent = "Risultati";
+
+  setText("resultsCount", matches.length + " partite");
+
+  const approved = document.createElement("article");
+  approved.className = "match-card";
+  approved.style.borderColor = "#22c55e";
+
+  addText(approved, "h3",
+    "🟢 APPROVATE DAL SISTEMA (0)").style.color = "#22c55e";
+
+  addText(approved, "p",
+    "Nessun segnale NBA validato dal motore.");
+
+  box.appendChild(approved);
+
+  const title = addText(box, "h3", "Partite proposte");
+  addText(box, "small", "Frequenze storiche ≥70% · Da studiare");
+
+  let count = 0;
+
+  for (const match of matches) {
+    const a = match.basketAnalysis;
+    const age = Date.now() - Date.parse(a?.analyzedAt);
+
+    if (!a?.sufficientData ||
+        !(age >= 0 && age < 86400000)) continue;
+
+    const home = a.home.last20;
+    const away = a.away.last20;
+    const rows = [];
+
+    function addMarket(label, h, v) {
+      if (!h || !v || h.sample < 10 || v.sample < 10) return;
+
+      const p = Math.min(
+        100 * h.hits / h.sample,
+        100 * v.hits / v.sample
+      );
+
+      if (Number.isFinite(p) && p >= 70 && p <= 100) {
+        rows.push({ label, percentage: Math.floor(p) });
+      }
+    }
+
+    addMarket(match.home + " vincente",
+      home.winRate, away.lossRate);
+
+    addMarket(match.away + " vincente",
+      home.lossRate, away.winRate);
+
+    for (const market of BASKET_ENGINE.dynamicMarkets(a)) {
+      if (!["total", "h1"].includes(market.type)) continue;
+
+      addMarket(
+        market.label,
+        BASKET_ENGINE.marketFrequency(home, market.key, "home"),
+        BASKET_ENGINE.marketFrequency(away, market.key, "away")
+      );
+    }
+
+    if (!rows.length) continue;
+    count++;
+
+    const card = document.createElement("article");
+    card.className = "match-card";
+
+    addText(card, "small", "🇺🇸 NBA · " +
+      new Date(match.date).toLocaleString("it-IT", {
+        timeZone: "Europe/Rome"
+      }));
+
+    addText(card, "h3", match.home + " – " + match.away);
+
+    rows.sort((a, b) => b.percentage - a.percentage);
+
+    for (const item of rows) {
+      const row = document.createElement("div");
+      row.style.cssText =
+        "display:flex;justify-content:space-between;" +
+        "align-items:center;gap:12px;padding:12px 0;" +
+        "border-top:1px solid #334155;";
+
+      addText(row, "span", item.label);
+      addText(row, "strong", item.percentage + "%")
+        .style.color = "#fbbf24";
+
+      card.appendChild(row);
+    }
+
+    box.appendChild(card);
+  }
+
+  title.textContent = "Partite proposte (" + count + ")";
+
+  if (!count) {
+    addText(box, "p", "Nessuna frequenza idonea disponibile.");
+  }
+
+  box.appendChild(technical);
+}
+
 function renderDashboard() {
   updateSportButtons();
   updateDateButtons();
   updateSportCounts();
   updateCacheStatus();
   renderMatches();
+  renderNBAClean();
 }
 
 function selectSport(sport) {
