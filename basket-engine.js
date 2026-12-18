@@ -357,7 +357,12 @@ halfMargin: values("halfMargin")
         q3: average(values("totalQ3")),
         q4: average(values("totalQ4"))
       },
-
+morePointsFirstHalf: frequency(
+  halves.map(row =>
+    row.firstHalf > row.secondHalf ? 1 : 0
+  ),
+  value => value === 1
+),
       morePointsSecondHalf: frequency(
         secondHalfHigher,
         value => value === 1
