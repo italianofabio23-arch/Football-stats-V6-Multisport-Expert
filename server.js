@@ -1035,6 +1035,60 @@ if (url.pathname === "/api/nba/teams") {
 
   return sendJSON(res, 200, result);
 }
+      if (url.pathname === "/api/nba/player-test") {
+
+  const date = new Date(Date.now() - 86400000)
+    .toISOString().slice(0, 10);
+
+  const result = await getGames("basketball", date);
+
+  const game = result.games.find(g =>
+    String(g.league?.name || "").toUpperCase() === "NBA" &&
+    ["FT", "AOT"].includes(g.status?.short)
+  );
+
+  if (!game) {
+    return sendJSON(res, 200, {
+      message: "Nessuna partita NBA conclusa disponibile"
+    });
+  }
+
+  const target = new URL(
+    HOSTS.basketball + "/games/statistics/players"
+  );
+
+  target.searchParams.set("id", String(game.id));
+
+  const response = await guardian.guardedRequest(
+    "basketball",
+    () => fetch(target, {
+      headers: {
+        "x-apisports-key": API_KEY
+      },
+      signal: AbortSignal.timeout(15000)
+    })
+  );
+
+  if (!response.ok) {
+    return sendJSON(res, 200, {
+      message: "API HTTP " + response.status
+    });
+  }
+
+  const data = await response.json();
+
+  if (Object.keys(data.errors || {}).length) {
+    return sendJSON(res, 200, {
+      message: "Statistiche giocatori non disponibili"
+    });
+  }
+
+  return sendJSON(res, 200, {
+    game: game.id,
+    players: data.response?.length || 0,
+    sample: (data.response || []).slice(0, 3)
+  });
+    }
       if (url.pathname === "/api/games") {
 
         if (!API_KEY) {
