@@ -8406,15 +8406,20 @@ nbaValidateBtn.onclick = async () => {
 
   const out = byId("multiSeasonReport");
 
-  if (nbaImportBtn.disabled) return;
+   if (nbaImportBtn.disabled) {
+    alert("Attendi il completamento dell'importazione.");
+    return;
+  }
 
   nbaValidateBtn.disabled = true;
   nbaImportBtn.disabled = true;
+  nbaSeasonSelect.disabled = true;
+
+  nbaValidateBtn.textContent = "⏳ VALIDAZIONE IN CORSO";
+  out.textContent = "Controllo archivio NBA...";
 
   try {
-
-    const mapping =
-      await v148NbaTeamMap(true);
+    const mapping = await v148NbaTeamMap(false);
 
     const lines = [
       "NBA HISTORY VALIDATOR V150"
@@ -8498,19 +8503,25 @@ for (const year of [nbaSeasonSelect.value]) {
       );
     }
 
-    out.textContent =
+        out.textContent =
       lines.join("\n") +
       "\n\nVALIDAZIONE COMPLETATA";
 
-  } catch (error) {
+    alert(out.textContent);
 
+  } catch (error) {
     out.textContent =
       "NBA VALIDATOR: " + error.message;
 
-  } finally {
+    alert(out.textContent);
 
+  } finally {
     nbaValidateBtn.disabled = false;
     nbaImportBtn.disabled = false;
+    nbaSeasonSelect.disabled = false;
+
+    nbaValidateBtn.textContent =
+      "✅ VALIDA STORICO NBA";
   }
 };
 // V153 - NBA DAILY HISTORY ENGINE
