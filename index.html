@@ -474,6 +474,30 @@ button.textContent = "🔍 Cerca partite";
 search.prepend(button);
 search.appendChild(settings);
 dashboard.prepend(search);
+  document.querySelector(".brand-title h1")
+  .textContent = "V6 NBA EXPERT";
+
+document.querySelector(".brand-title p")
+  .textContent = "NBA STATISTICAL INTELLIGENCE";
+
+document.querySelectorAll(".sport-card").forEach(card => {
+  card.style.display =
+    card.dataset.sport === "basketball"
+      ? "" : "none";
+});
+
+document.querySelector(".sports-grid")
+  .style.gridTemplateColumns = "1fr";
+
+document.querySelector('[data-sport="basketball"] h2')
+  .textContent = "NBA";
+
+document.querySelector(".section-title")
+  .textContent = "Campionato";
+
+document.querySelector(".multisport-hint").style.display = "none";
+
+document.querySelector(".filter-option").style.display = "none";
 </script>
 </body>
 </html>
