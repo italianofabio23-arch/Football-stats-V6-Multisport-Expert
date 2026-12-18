@@ -1097,7 +1097,7 @@ if (url.pathname === "/api/nba/teams") {
   )].sort();
 
   if (
-    ids.length > 20 ||
+    ids.length !== 1 ||
     !ids.every(id => /^[1-9]\d{0,12}$/.test(id))
   ) {
     return sendJSON(res, 400, {
@@ -1116,7 +1116,7 @@ if (url.pathname === "/api/nba/teams") {
     HOSTS.basketball + "/games/statistics/players"
   );
 
-  target.searchParams.set("ids", ids.join("-"));
+  target.searchParams.set("id", ids[0]);
 
   const response = await guardian.guardedRequest(
     "basketball",
