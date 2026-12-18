@@ -2259,18 +2259,30 @@ for (const market of BASKET_ENGINE.dynamicMarkets(a)) {
 
     rows.sort((a, b) => b.percentage - a.percentage);
 
-for (const half of [false, true]) {
+const sections = [
+  ["full", "🏀 PARTITA INTERA", "#38bdf8"],
+  ["half", "⏱️ PRIMO TEMPO", "#c4b5fd"],
+  ["quarters", "📊 QUARTI", "#f0abfc"],
+  ["compare", "⚡ CONFRONTO TEMPI", "#67e8f9"]
+];
+
+function marketSection(label) {
+  if (/più punti nel/i.test(label)) return "compare";
+  if (/quarto/i.test(label)) return "quarters";
+  if (/\b1T\b/.test(label)) return "half";
+  return "full";
+}
+
+for (const [type, name, sectionColor] of sections) {
 
   const group = rows.filter(item =>
-    /\b1T\b/.test(item.label) === half
+    marketSection(item.label) === type
   );
 
   if (!group.length) continue;
 
-  addText(card, "h4",
-    half ? "⏱️ PRIMO TEMPO" : "🏀 PARTITA INTERA"
-  ).style.cssText =
-    "color:" + (half ? "#c4b5fd" : "#38bdf8") +
+  addText(card, "h4", name).style.cssText =
+    "color:" + sectionColor +
     ";margin:14px 0 6px;font-size:13px;";
 
   for (const item of group) {
@@ -2279,7 +2291,11 @@ for (const half of [false, true]) {
       ? "#fb923c"
       : /vincente/i.test(item.label)
         ? "#38bdf8"
-        : "#c4b5fd";
+        : type === "quarters"
+          ? "#f0abfc"
+          : type === "compare"
+            ? "#67e8f9"
+            : "#c4b5fd";
 
     const row = document.createElement("div");
 
