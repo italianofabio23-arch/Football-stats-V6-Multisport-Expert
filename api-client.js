@@ -782,7 +782,7 @@ for (const year of ["2025", "2026"]) {
         await getSportArchive(
           sport,
           days,
-          allowFetch
+        allowFetch && sport === "basketball"
         );
 
       const merged = new Map();
