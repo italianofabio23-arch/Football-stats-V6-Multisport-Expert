@@ -6423,6 +6423,39 @@ nbaTestBtn.onclick = async () => {
     nbaTestBtn.disabled = false;
   }
 };
+const nbaPlayerTestBtn = document.createElement("button");
+
+nbaPlayerTestBtn.type = "button";
+nbaPlayerTestBtn.className = "scan-button";
+nbaPlayerTestBtn.textContent = "🏀 TEST STATISTICHE GIOCATORI NBA";
+
+nbaTestBtn.before(nbaPlayerTestBtn);
+
+nbaPlayerTestBtn.onclick = async () => {
+  const out = byId("multiSeasonReport");
+
+  nbaPlayerTestBtn.disabled = true;
+  nbaPlayerTestBtn.textContent = "⏳ TEST IN CORSO";
+
+  try {
+    await API_CLIENT.restoreToken();
+
+    const data = await API_CLIENT.testNBAPlayers();
+
+    out.textContent = JSON.stringify(data, null, 2);
+
+    alert(data.message ||
+      "Giocatori ricevuti: " + data.players);
+
+  } catch (error) {
+    alert("NBA PLAYER API: " + error.message);
+
+  } finally {
+    nbaPlayerTestBtn.disabled = false;
+    nbaPlayerTestBtn.textContent =
+      "🏀 TEST STATISTICHE GIOCATORI NBA";
+  }
+};
 // V171.3.1 - NCAA API TEST
 
 const ncaaTestBtn = document.createElement("button");
