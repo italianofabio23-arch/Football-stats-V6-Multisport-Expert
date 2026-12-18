@@ -6513,34 +6513,101 @@ nbaPlayerImportBtn.onclick = async () => {
   nbaPlayerImportBtn.textContent = "⏳ RECUPERO IN CORSO";
 
   try {
-    const archives = await API_CLIENT.getAllArchives(60, false);
+        const archives =
+      await API_CLIENT.getAllArchives(60, false);
 
-    const games = [...new Map(
-      (archives.basketball?.games || [])
-        .filter(g =>
-          /^[1-9]\d{0,12}$/.test(String(g.id)) &&
-          String(g.league?.name || "").toUpperCase() === "NBA" &&
-          ["FT", "AOT"].includes(g.status?.short) &&
-          Date.parse(g.date) < Date.now() &&
-          Date.parse(g.date) > Date.now() - 60 * 86400000
-        )
-        .map(g => [String(g.id), g])
-    ).values()].sort((a, b) =>
-      Date.parse(b.date) - Date.parse(a.date)
-    );
+    const saved =
+      (await SMART_CACHE.load(key))?.data;
 
-    const saved = (await SMART_CACHE.load(key))?.data;
     const records = new Map(
-      (saved?.games || []).map(g => [g.id, g])
+      (saved?.games || []).map(g => [String(g.id), g])
     );
 
-        const batch = games
+    const fixtureKey = "nba_player_fixture_history_v179";
+
+    const fixtureSaved =
+      (await SMART_CACHE.load(fixtureKey))?.data;
+
+    const days = fixtureSaved?.days || {};
+
+    const known = new Map();
+    const now = Date.now();
+
+    const validGame = g =>
+      /^[1-9]\d{0,12}$/.test(String(g?.id)) &&
+      String(g.league?.name || "").trim().toUpperCase() === "NBA" &&
+      g.teams?.home?.id != null &&
+      g.teams?.away?.id != null &&
+      ["FT", "AOT"].includes(g.status?.short) &&
+      Date.parse(g.date) < now &&
+      Date.parse(g.date) > now - 60 * 86400000;
+
+    const addGames = list => {
+      for (const g of list || []) {
+        if (validGame(g)) {
+          known.set(String(g.id), g);
+        }
+      }
+    };
+
+    addGames(archives.basketball?.games);
+
+    for (const list of Object.values(days)) {
+      addGames(list);
+    }
+
+    const pendingCount = () =>
+      [...known.keys()].filter(id => !records.has(id)).length;
+
+    let checked = 0;
+
+    for (let i = 1; i <= 60; i++) {
+
+      if (pendingCount() >= 5 || checked >= 2) break;
+
+      const date = new Date(now - i * 86400000)
+        .toISOString().slice(0, 10);
+
+      if (Object.prototype.hasOwnProperty.call(days, date)) {
+        continue;
+      }
+
+      nbaPlayerImportBtn.textContent =
+        "🔎 RICERCA NBA " + date;
+
+      const response =
+        await API_CLIENT.getGames("basketball", date);
+
+      if (!Array.isArray(response.games)) {
+        throw new Error("Archivio giornaliero non valido");
+      }
+
+      days[date] = response.games.filter(validGame);
+
+      await SMART_CACHE.save(fixtureKey, { days });
+
+      addGames(days[date]);
+
+      checked++;
+
+      await new Promise(r => setTimeout(r, 1200));
+    }
+
+    const games = [...known.values()].sort(
+      (a, b) => Date.parse(b.date) - Date.parse(a.date)
+    );
+
+    const batch = games
       .filter(g => !records.has(String(g.id)))
       .slice(0, 5);
 
     if (!batch.length) {
-      alert("Partite disponibili: " + games.length +
-        " | Archiviate: " + records.size);
+      alert(
+        "NBA DEEP HISTORY\n" +
+        "Giornate controllate: " + Object.keys(days).length +
+        "\nPartite disponibili: " + games.length +
+        "\nArchiviate: " + records.size
+      );
       return;
     }
 
