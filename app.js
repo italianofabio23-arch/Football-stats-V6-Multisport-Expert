@@ -5425,12 +5425,8 @@ v927SettleMultisport(archives);
     
     setText(
       "searchStatus",
-      "Analisi completata" +
-      " • Basket: " + analyzed +
-      " • Hockey: " + hockeyAnalyzed +
-      " • Baseball: " + baseballAnalyzed +
-      " • Tendenze: " + anomalyCount +
-      " • Errori: " + errors
+      "NBA • Partite analizzate: " + analyzed +
+" • Errori: " + errors
     );
 
     renderDashboard();
@@ -8768,7 +8764,7 @@ studioExportBtn.textContent =
 
 studioExportBtn.style.marginTop = "12px";
 
-byId("searchButton").after(studioExportBtn);
+byId("multiCleanSettings").appendChild(studioExportBtn);
 
 studioExportBtn.onclick = () => {
 
