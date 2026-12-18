@@ -153,7 +153,7 @@ const savedSettings = readStorage(
 ) || {};
 
 const state = {
-  sport: "all",
+  sport: "basketball",
 
   days: [1, 2].includes(savedSettings.days)
   ? savedSettings.days
@@ -282,8 +282,12 @@ function validDate(match) {
 function availableMatches() {
   return state.matches.filter(match => {
 
-    if (!match || !SPORTS[match.sport]) {
-      return false;
+    if (
+  !match ||
+  match.sport !== "basketball" ||
+  String(match.league || "").trim().toUpperCase() !== "NBA"
+) {
+  return false;
     }
 
     if (!validDate(match)) {
@@ -2099,10 +2103,7 @@ function renderDashboard() {
 
 function selectSport(sport) {
 
-  state.sport =
-    state.sport === sport
-      ? "all"
-      : sport;
+  state.sport = "basketball";
 
   saveSettings();
   renderDashboard();
