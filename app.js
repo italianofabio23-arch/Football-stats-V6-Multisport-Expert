@@ -6534,9 +6534,9 @@ nbaPlayerImportBtn.onclick = async () => {
       (saved?.games || []).map(g => [g.id, g])
     );
 
-    const batch = games
+        const batch = games
       .filter(g => !records.has(String(g.id)))
-    .slice(0, 1);
+      .slice(0, 5);
 
     if (!batch.length) {
       alert("Partite disponibili: " + games.length +
@@ -6544,14 +6544,20 @@ nbaPlayerImportBtn.onclick = async () => {
       return;
     }
 
-    const result = await API_CLIENT.getNBAPlayerHistory(
-      batch.map(g => String(g.id))
-    );
-
     let added = 0;
+    let attempted = 0;
 
     for (const g of batch) {
+      attempted++;
+
+      nbaPlayerImportBtn.textContent =
+        "⏳ RECUPERO " + attempted + "/" + batch.length;
+
       const id = String(g.id);
+
+      const result =
+        await API_CLIENT.getNBAPlayerHistory([id]);
+
       const home = String(g.teams?.home?.id);
       const away = String(g.teams?.away?.id);
 
@@ -6564,23 +6570,28 @@ nbaPlayerImportBtn.onclick = async () => {
           .map(p => [p.playerId, p])
       ).values()];
 
-      if (players.filter(p => p.teamId === home).length < 5 ||
-          players.filter(p => p.teamId === away).length < 5) continue;
+      if (players.filter(p => p.teamId === home).length >= 5 &&
+          players.filter(p => p.teamId === away).length >= 5) {
 
-      records.set(id, {
-        id,
-        date: g.date,
-        home,
-        away,
-        players
-      });
+        records.set(id, {
+          id,
+          date: g.date,
+          home,
+          away,
+          players
+        });
 
-      added++;
+        await SMART_CACHE.save(key, {
+          games: [...records.values()]
+        });
+
+        added++;
+      }
+
+      if (attempted < batch.length) {
+        await new Promise(r => setTimeout(r, 1200));
+      }
     }
-
-    await SMART_CACHE.save(key, {
-      games: [...records.values()]
-    });
 
     out.textContent =
       "NBA PLAYER HISTORY\n" +
