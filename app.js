@@ -2156,7 +2156,60 @@ function renderNBAClean() {
 
     addMarket(match.away + " vincente",
       home.lossRate, away.winRate);
+function marginFrequency(summary, field, test) {
+  const values = (
+    summary?.marketSamples?.[field] || []
+  ).filter(Number.isFinite);
 
+  return {
+    sample: values.length,
+    hits: values.filter(test).length
+  };
+}
+
+addMarket(
+  match.home + " vincente 1T",
+  marginFrequency(home, "halfMargin", v => v > 0),
+  marginFrequency(away, "halfMargin", v => v < 0)
+);
+
+addMarket(
+  match.away + " vincente 1T",
+  marginFrequency(home, "halfMargin", v => v < 0),
+  marginFrequency(away, "halfMargin", v => v > 0)
+);
+
+function addHandicap(team, own, opponent, field, lines, period) {
+  for (const line of lines) {
+    const before = rows.length;
+
+    addMarket(
+      team + " Handicap " +
+      (line > 0 ? "+" : "") + line + period,
+
+      marginFrequency(own, field, v => v + line > 0),
+
+      marginFrequency(opponent, field, v => -v + line > 0)
+    );
+
+    if (rows.length > before) break;
+  }
+}
+
+const fullLines = [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5];
+const halfLines = [-5.5, -3.5, -1.5, 1.5, 3.5, 5.5];
+
+addHandicap(match.home, home, away,
+  "margin", fullLines, "");
+
+addHandicap(match.away, away, home,
+  "margin", fullLines, "");
+
+addHandicap(match.home, home, away,
+  "halfMargin", halfLines, " 1T");
+
+addHandicap(match.away, away, home,
+  "halfMargin", halfLines, " 1T");
     for (const market of BASKET_ENGINE.dynamicMarkets(a)) {
       if (!["total", "h1"].includes(market.type)) continue;
 
