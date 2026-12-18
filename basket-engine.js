@@ -195,7 +195,13 @@ playedAt: game.date ?? null,
 scored: own.total,
 
         conceded: opponent.total,
+margin: own.total - opponent.total,
 
+halfMargin: twoHalves
+  ? ownQ[1] - oppQ[1]
+  : fourQuarters
+    ? ownQ[0] + ownQ[1] - oppQ[0] - oppQ[1]
+    : null,
         total:
           own.total + opponent.total,
 
@@ -261,7 +267,11 @@ scored: own.total,
 // V140 - BASKET MARKET DATA ENGINE
 
 marketSamples: {
+margin: values("margin")
+  .filter(Number.isFinite),
 
+halfMargin: values("halfMargin")
+  .filter(Number.isFinite),
   scored: values("scored")
     .filter(validScore),
 
