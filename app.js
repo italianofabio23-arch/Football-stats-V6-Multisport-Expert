@@ -2199,26 +2199,50 @@ function addHandicap(team, own, opponent, field, lines, period) {
 const fullLines = [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5];
 const halfLines = [-5.5, -3.5, -1.5, 1.5, 3.5, 5.5];
 
-addHandicap(match.home, home, away,
-  "margin", fullLines, "");
+function addUnambiguousHandicap(field, lines, period) {
+  const start = rows.length;
 
-addHandicap(match.away, away, home,
-  "margin", fullLines, "");
+  addHandicap(match.home, home, away,
+    field, lines, period);
 
-addHandicap(match.home, home, away,
-  "halfMargin", halfLines, " 1T");
+  addHandicap(match.away, away, home,
+    field, lines, period);
 
-addHandicap(match.away, away, home,
-  "halfMargin", halfLines, " 1T");
-    for (const market of BASKET_ENGINE.dynamicMarkets(a)) {
-      if (!["total", "h1"].includes(market.type)) continue;
+  // Evita selezioni ambigue su entrambe le squadre
+  if (rows.length - start === 2) {
+    rows.splice(start, 2);
+  }
+}
 
-      addMarket(
-        market.label,
-        BASKET_ENGINE.marketFrequency(home, market.key, "home"),
-        BASKET_ENGINE.marketFrequency(away, market.key, "away")
-      );
-    }
+addUnambiguousHandicap("margin", fullLines, "");
+addUnambiguousHandicap("halfMargin", halfLines, " 1T");
+
+addMarket(
+  "Più punti nel primo tempo",
+  home.morePointsFirstHalf,
+  away.morePointsFirstHalf
+);
+
+addMarket(
+  "Più punti nel secondo tempo",
+  home.morePointsSecondHalf,
+  away.morePointsSecondHalf
+);
+
+for (const market of BASKET_ENGINE.dynamicMarkets(a)) {
+  if (!["total", "h1", "q1", "q2", "q3", "q4"]
+      .includes(market.type)) continue;
+
+  addMarket(
+    market.label,
+    BASKET_ENGINE.marketFrequency(
+      home, market.key, "home"
+    ),
+    BASKET_ENGINE.marketFrequency(
+      away, market.key, "away"
+    )
+  );
+}
 
     if (!rows.length) continue;
     count++;
