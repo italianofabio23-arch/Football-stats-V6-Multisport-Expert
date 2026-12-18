@@ -435,5 +435,44 @@
   </small>
 </footer>
 
-</body>
+<script>
+const dashboard = document.querySelector(".dashboard");
+const search = document.querySelector(".search-panel");
+
+const settings = document.createElement("details");
+settings.id = "multiCleanSettings";
+settings.className = "api-panel";
+
+const summary = document.createElement("summary");
+summary.textContent = "⚙️ Impostazioni";
+settings.appendChild(summary);
+
+[
+  ".system-status",
+  ".bankroll-panel",
+  ".date-filters",
+  ".filter-option",
+  ".api-panel",
+  "#autoHistoryStatus",
+  "#analysisReport",
+  "details[ontoggle]",
+  ".tools-grid",
+  "#antiFalsePanel",
+  "#backtestPanel",
+  "#valueBetPanel",
+  "#agentPanel"
+].forEach(selector => {
+  const panel = document.querySelector(selector);
+  if (panel) settings.appendChild(panel);
+});
+
+search.querySelector("h2")?.remove();
+
+const button = document.getElementById("searchButton");
+button.textContent = "🔍 Cerca partite";
+
+search.prepend(button);
+search.appendChild(settings);
+dashboard.prepend(search);
+</script>
 </html>
