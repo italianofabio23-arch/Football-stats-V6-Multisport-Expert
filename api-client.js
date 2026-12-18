@@ -914,6 +914,10 @@ archives[sport] = {
     // V147 - NBA API TEST
 testNBA: () => request("/api/nba/test"),
     testNBAPlayers: () => request("/api/nba/player-test"),
+    getNBAPlayerHistory: ids => request(
+  "/api/nba/player-history?ids=" +
+  encodeURIComponent(ids.join("-"))
+),
     testNCAA: () => request("/api/ncaa/test"),
     getNCAATeams: () => request("/api/ncaa/teams"),
     getNCAAHistory: (from, to) => {
