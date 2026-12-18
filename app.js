@@ -2214,10 +2214,14 @@ async function scanMatches() {
           }
 
           const normalized =
-            SPORTS_DATA.normalizeGames(
-              sport,
-              data.games
-            );
+  SPORTS_DATA.normalizeGames(
+    sport,
+    data.games
+  ).filter(match =>
+    match.sport === "basketball" &&
+    String(match.league || "")
+      .trim().toUpperCase() === "NBA"
+  );
 
           downloaded.push(
             ...normalized
