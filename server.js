@@ -1089,6 +1089,80 @@ if (url.pathname === "/api/nba/teams") {
     sample: (data.response || []).slice(0, 3)
   });
     }
+      if (url.pathname === "/api/nba/player-history") {
+
+  const ids = [...new Set(
+    String(url.searchParams.get("ids") || "")
+      .split("-")
+  )].sort();
+
+  if (
+    ids.length > 20 ||
+    !ids.every(id => /^[1-9]\d{0,12}$/.test(id))
+  ) {
+    return sendJSON(res, 400, {
+      error: "ID partite non validi"
+    });
+  }
+
+  const key = "nba_players_" + ids.join("-");
+  const cached = readCache(key);
+
+  if (cached) {
+    return sendJSON(res, 200, cached.data);
+  }
+
+  const target = new URL(
+    HOSTS.basketball + "/games/statistics/players"
+  );
+
+  target.searchParams.set("ids", ids.join("-"));
+
+  const response = await guardian.guardedRequest(
+    "basketball",
+    () => fetch(target, {
+      headers: {
+        "x-apisports-key": API_KEY
+      },
+      signal: AbortSignal.timeout(20000)
+    })
+  );
+
+  const data = await response.json();
+
+  if (!response.ok ||
+      Object.keys(data.errors || {}).length ||
+      !Array.isArray(data.response)) {
+    return sendJSON(res, 502, {
+      error: "Archivio giocatori non disponibile"
+    });
+  }
+
+  const rows = data.response.map(r => ({
+    gameId: String(r.game?.id || ""),
+    teamId: String(r.team?.id || ""),
+    playerId: String(r.player?.id || ""),
+    name: r.player?.name || "",
+    minutes: r.minutes,
+    points: r.points,
+    assists: r.assists,
+    rebounds: r.rebounds?.total
+  })).filter(r =>
+    ids.includes(r.gameId) &&
+    r.teamId && r.playerId && r.name &&
+    [r.points, r.assists, r.rebounds]
+      .every(v => Number.isInteger(v) && v >= 0)
+  );
+
+  const result = {
+    games: ids,
+    players: rows
+  };
+
+  if (rows.length) writeCache(key, result);
+
+  return sendJSON(res, 200, result);
+      }
       if (url.pathname === "/api/games") {
 
         if (!API_KEY) {
