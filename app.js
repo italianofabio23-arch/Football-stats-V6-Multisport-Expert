@@ -6496,7 +6496,7 @@ nbaPlayerImportBtn.onclick = async () => {
 
     const batch = games
       .filter(g => !records.has(String(g.id)))
-      .slice(0, 20);
+    .slice(0, 1);
 
     if (!batch.length) {
       alert("Partite disponibili: " + games.length +
