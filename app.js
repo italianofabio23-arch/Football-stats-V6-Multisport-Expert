@@ -2235,19 +2235,52 @@ addHandicap(match.away, away, home,
 
     rows.sort((a, b) => b.percentage - a.percentage);
 
-    for (const item of rows) {
-      const row = document.createElement("div");
-      row.style.cssText =
-        "display:flex;justify-content:space-between;" +
-        "align-items:center;gap:12px;padding:12px 0;" +
-        "border-top:1px solid #334155;";
+for (const half of [false, true]) {
 
-      addText(row, "span", item.label);
-      addText(row, "strong", item.percentage + "%")
-        .style.color = "#fbbf24";
+  const group = rows.filter(item =>
+    /\b1T\b/.test(item.label) === half
+  );
 
-      card.appendChild(row);
-    }
+  if (!group.length) continue;
+
+  addText(card, "h4",
+    half ? "⏱️ PRIMO TEMPO" : "🏀 PARTITA INTERA"
+  ).style.cssText =
+    "color:" + (half ? "#c4b5fd" : "#38bdf8") +
+    ";margin:14px 0 6px;font-size:13px;";
+
+  for (const item of group) {
+
+    const color = /handicap/i.test(item.label)
+      ? "#fb923c"
+      : /vincente/i.test(item.label)
+        ? "#38bdf8"
+        : "#c4b5fd";
+
+    const row = document.createElement("div");
+
+    row.style.cssText =
+      "display:flex;justify-content:space-between;" +
+      "align-items:center;gap:12px;padding:12px;" +
+      "margin:6px 0;border-radius:8px;" +
+      "background:#101827;border-left:3px solid " +
+      color;
+
+    const label = item.label
+      .replace(/\b1T\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    addText(row, "span", label)
+      .style.color = color;
+
+    addText(row, "strong", item.percentage + "%")
+      .style.cssText =
+      "color:#fbbf24;font-size:20px;white-space:nowrap;";
+
+    card.appendChild(row);
+  }
+}
 
     box.appendChild(card);
   }
