@@ -274,7 +274,7 @@ const server = http.createServer(
         return sendJSON(res, 200, {
           system: "V6 MULTISPORT EXPERT",
           status: "online",
-          version: "153"
+          version: "178.1-NBA-PLAYER-FREE"
         });
       }
 
