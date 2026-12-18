@@ -6456,6 +6456,109 @@ nbaPlayerTestBtn.onclick = async () => {
       "🏀 TEST STATISTICHE GIOCATORI NBA";
   }
 };
+const nbaPlayerImportBtn = document.createElement("button");
+
+nbaPlayerImportBtn.type = "button";
+nbaPlayerImportBtn.className = "scan-button";
+nbaPlayerImportBtn.textContent =
+  "🏀 RECUPERA STORICO GIOCATORI NBA";
+
+nbaPlayerTestBtn.after(nbaPlayerImportBtn);
+
+nbaPlayerImportBtn.onclick = async () => {
+  const out = byId("multiSeasonReport");
+  const key = "nba_player_history_v177";
+
+  nbaPlayerImportBtn.disabled = true;
+  nbaPlayerImportBtn.textContent = "⏳ RECUPERO IN CORSO";
+
+  try {
+    const archives = await API_CLIENT.getAllArchives(60, false);
+
+    const games = [...new Map(
+      (archives.basketball?.games || [])
+        .filter(g =>
+          /^[1-9]\d{0,12}$/.test(String(g.id)) &&
+          String(g.league?.name || "").toUpperCase() === "NBA" &&
+          ["FT", "AOT"].includes(g.status?.short) &&
+          Date.parse(g.date) < Date.now() &&
+          Date.parse(g.date) > Date.now() - 60 * 86400000
+        )
+        .map(g => [String(g.id), g])
+    ).values()].sort((a, b) =>
+      Date.parse(b.date) - Date.parse(a.date)
+    );
+
+    const saved = (await SMART_CACHE.load(key))?.data;
+    const records = new Map(
+      (saved?.games || []).map(g => [g.id, g])
+    );
+
+    const batch = games
+      .filter(g => !records.has(String(g.id)))
+      .slice(0, 20);
+
+    if (!batch.length) {
+      alert("Partite disponibili: " + games.length +
+        " | Archiviate: " + records.size);
+      return;
+    }
+
+    const result = await API_CLIENT.getNBAPlayerHistory(
+      batch.map(g => String(g.id))
+    );
+
+    let added = 0;
+
+    for (const g of batch) {
+      const id = String(g.id);
+      const home = String(g.teams?.home?.id);
+      const away = String(g.teams?.away?.id);
+
+      const players = [...new Map(
+        (result.players || [])
+          .filter(p =>
+            p.gameId === id &&
+            [home, away].includes(p.teamId)
+          )
+          .map(p => [p.playerId, p])
+      ).values()];
+
+      if (players.filter(p => p.teamId === home).length < 5 ||
+          players.filter(p => p.teamId === away).length < 5) continue;
+
+      records.set(id, {
+        id,
+        date: g.date,
+        home,
+        away,
+        players
+      });
+
+      added++;
+    }
+
+    await SMART_CACHE.save(key, {
+      games: [...records.values()]
+    });
+
+    out.textContent =
+      "NBA PLAYER HISTORY\n" +
+      "Partite disponibili: " + games.length +
+      "\nNuove partite archiviate: " + added +
+      "\nTotale archivio giocatori: " + records.size;
+
+    alert(out.textContent);
+
+  } catch (error) {
+    alert("NBA PLAYER HISTORY: " + error.message);
+
+  } finally {
+    nbaPlayerImportBtn.disabled = false;
+    nbaPlayerImportBtn.textContent =
+      "🏀 RECUPERA STORICO GIOCATORI NBA";
+  }
+};
 // V171.3.1 - NCAA API TEST
 
 const ncaaTestBtn = document.createElement("button");
