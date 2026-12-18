@@ -1133,9 +1133,18 @@ if (url.pathname === "/api/nba/teams") {
   if (!response.ok ||
       Object.keys(data.errors || {}).length ||
       !Array.isArray(data.response)) {
-    return sendJSON(res, 502, {
-      error: "Archivio giocatori non disponibile"
-    });
+    let detail = JSON.stringify(data.errors || {});
+
+for (const secret of [API_KEY, ACCESS_TOKEN]) {
+  if (secret) {
+    detail = detail.split(secret).join("[REDACTED]");
+  }
+}
+
+return sendJSON(res, 502, {
+  error: "HTTP " + response.status +
+    " | " + detail.slice(0, 300)
+});
   }
 
   const rows = data.response.map(r => ({
