@@ -6694,6 +6694,62 @@ nbaPlayerImportBtn.onclick = async () => {
       "🏀 RECUPERA STORICO GIOCATORI NBA";
   }
 };
+const nbaPlayerArchiveBtn = document.createElement("button");
+
+nbaPlayerArchiveBtn.type = "button";
+nbaPlayerArchiveBtn.className = "scan-button";
+nbaPlayerArchiveBtn.textContent =
+  "🛡️ BACKUP GIOCATORI NBA (0 API)";
+
+nbaPlayerImportBtn.after(nbaPlayerArchiveBtn);
+
+nbaPlayerArchiveBtn.onclick = async () => {
+  try {
+    const saved = await SMART_CACHE.load(
+      "nba_player_history_v177"
+    );
+
+    const games = saved?.data?.games || [];
+
+    if (!games.length) {
+      alert("Archivio giocatori vuoto");
+      return;
+    }
+
+    const players = new Set(
+      games.flatMap(g =>
+        (g.players || []).map(p => p.playerId)
+      )
+    );
+
+    const report =
+      "NBA PLAYER ARCHIVE\n" +
+      "Partite archiviate: " + games.length +
+      "\nGiocatori distinti: " + players.size;
+
+    if (!confirm(report + "\n\nScaricare backup?")) return;
+
+    const blob = new Blob(
+      [JSON.stringify({ games }, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "V6-NBA-PLAYER-BACKUP.json";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+  } catch (error) {
+    alert("NBA BACKUP: " + error.message);
+  }
+};
 // V171.3.1 - NCAA API TEST
 
 const ncaaTestBtn = document.createElement("button");
