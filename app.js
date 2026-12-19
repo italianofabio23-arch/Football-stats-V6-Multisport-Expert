@@ -2330,7 +2330,176 @@ for (const [type, name, sectionColor] of sections) {
   if (!count) {
     addText(box, "p", "Nessuna frequenza idonea disponibile.");
   }
+  // V180 - NBA PLAYER EXPERT
 
+  const playerPanel = document.createElement("article");
+  playerPanel.className = "match-card";
+  playerPanel.style.borderColor = "#38bdf8";
+
+  addText(playerPanel, "h3",
+    "🏀 NBA PLAYER EXPERT").style.color = "#38bdf8";
+
+  const playerStatus = addText(
+    playerPanel, "small", "Caricamento statistiche..."
+  );
+
+  box.appendChild(playerPanel);
+
+  void (async () => {
+    try {
+      const saved = await SMART_CACHE.load(
+        "nba_player_history_v177"
+      );
+
+      if (!playerPanel.isConnected) return;
+
+      const now = Date.now();
+
+      const games = [...new Map(
+        (saved?.data?.games || [])
+          .filter(g =>
+            Date.parse(g.date) < now &&
+            Date.parse(g.date) > now - 60 * 86400000
+          )
+          .map(g => [String(g.id), g])
+      ).values()].sort(
+        (a, b) => Date.parse(b.date) - Date.parse(a.date)
+      );
+
+      playerStatus.textContent =
+        "Partite archiviate: " + games.length +
+        " · Medie storiche, non previsioni";
+
+      const minutes = value => {
+        const m = /^(\d+)(?::([0-5]\d))?$/
+          .exec(String(value ?? "").trim());
+
+        return m ? Number(m[1]) +
+          Number(m[2] || 0) / 60 : 0;
+      };
+
+      for (const match of matches.filter(
+        m => Date.parse(m.date) > now
+      )) {
+        const details = document.createElement("details");
+        details.style.margin = "14px 0";
+
+        addText(details, "summary",
+          match.home + " – " + match.away
+        ).style.cssText =
+          "color:#38bdf8;font-weight:bold;cursor:pointer;";
+
+        for (const [teamId, teamName] of [
+          [match.homeId, match.home],
+          [match.awayId, match.away]
+        ]) {
+          const id = String(teamId);
+
+          const history = games.filter(g =>
+            String(g.home) === id ||
+            String(g.away) === id
+          ).slice(0, 20);
+
+          addText(details, "h4", teamName)
+            .style.color = "#fbbf24";
+
+          if (!history.length) {
+            addText(details, "small",
+              "Storico giocatori non disponibile.");
+            continue;
+          }
+
+          const recentIds = new Set(
+            (history[0].players || [])
+              .filter(p =>
+                String(p.teamId) === id &&
+                minutes(p.minutes) > 0
+              )
+              .map(p => String(p.playerId))
+          );
+
+          const totals = new Map();
+
+          for (const game of history) {
+            for (const p of game.players || []) {
+
+              const pid = String(p.playerId);
+              const min = minutes(p.minutes);
+
+              if (String(p.teamId) !== id ||
+                  !recentIds.has(pid) ||
+                  min <= 0 ||
+                  ![p.points, p.assists, p.rebounds]
+                    .every(v =>
+                      Number.isInteger(v) && v >= 0
+                    )) continue;
+
+              const x = totals.get(pid) || {
+                name: p.name,
+                n: 0,
+                min: 0,
+                pts: 0,
+                ast: 0,
+                reb: 0
+              };
+
+              x.n++;
+              x.min += min;
+              x.pts += p.points;
+              x.ast += p.assists;
+              x.reb += p.rebounds;
+
+              totals.set(pid, x);
+            }
+          }
+
+          const players = [...totals.values()].sort(
+            (a, b) => b.min / b.n - a.min / a.n
+          );
+
+          addText(details, "small",
+            "Giocatori dell'ultima partita archiviata. " +
+            "Formazione non confermata.");
+
+          for (const p of players) {
+            const row = document.createElement("div");
+
+            row.style.cssText =
+              "background:#101827;padding:12px;" +
+              "margin:8px 0;border-radius:8px;" +
+              "border-left:3px solid #38bdf8;";
+
+            addText(row, "strong", p.name);
+
+            addText(row, "small",
+              p.n + " presenze · " +
+              (p.min / p.n).toFixed(1) + " min medi"
+            ).style.display = "block";
+
+            addText(row, "div",
+              "🏀 Punti: " + (p.pts / p.n).toFixed(1)
+            ).style.color = "#38bdf8";
+
+            addText(row, "div",
+              "🎯 Assist: " + (p.ast / p.n).toFixed(1)
+            ).style.color = "#c4b5fd";
+
+            addText(row, "div",
+              "🟠 Rimbalzi: " + (p.reb / p.n).toFixed(1)
+            ).style.color = "#fb923c";
+
+            details.appendChild(row);
+          }
+        }
+
+        playerPanel.appendChild(details);
+      }
+
+    } catch (error) {
+      playerStatus.textContent =
+        "Archivio giocatori non disponibile.";
+    }
+  })();
   box.appendChild(technical);
 }
 
