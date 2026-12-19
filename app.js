@@ -2434,13 +2434,14 @@ for (const [type, name, sectionColor] of sections) {
                       Number.isInteger(v) && v >= 0
                     )) continue;
 
-              const x = totals.get(pid) || {
+                            const x = totals.get(pid) || {
                 name: p.name,
                 n: 0,
                 min: 0,
                 pts: 0,
                 ast: 0,
-                reb: 0
+                reb: 0,
+                samples: []
               };
 
               x.n++;
@@ -2448,6 +2449,12 @@ for (const [type, name, sectionColor] of sections) {
               x.pts += p.points;
               x.ast += p.assists;
               x.reb += p.rebounds;
+
+              x.samples.push({
+                pts: p.points,
+                ast: p.assists,
+                reb: p.rebounds
+              });
 
               totals.set(pid, x);
             }
@@ -2460,6 +2467,27 @@ for (const [type, name, sectionColor] of sections) {
           addText(details, "small",
             "Giocatori dell'ultima partita archiviata. " +
             "Formazione non confermata.");
+
+          const markets = [
+            {
+              key: "pts",
+              name: "Punti",
+              color: "#38bdf8",
+              lines: [10, 15, 20, 25, 30, 35]
+            },
+            {
+              key: "ast",
+              name: "Assist",
+              color: "#c4b5fd",
+              lines: [3, 5, 7, 10]
+            },
+            {
+              key: "reb",
+              name: "Rimbalzi",
+              color: "#fb923c",
+              lines: [4, 6, 8, 10, 12]
+            }
+          ];
 
           for (const p of players) {
             const row = document.createElement("div");
@@ -2476,17 +2504,72 @@ for (const [type, name, sectionColor] of sections) {
               (p.min / p.n).toFixed(1) + " min medi"
             ).style.display = "block";
 
-            addText(row, "div",
-              "🏀 Punti: " + (p.pts / p.n).toFixed(1)
-            ).style.color = "#38bdf8";
+            for (const market of markets) {
+              addText(row, "div",
+                market.name + ": " +
+                (p[market.key] / p.n).toFixed(1)
+              ).style.color = market.color;
+            }
 
-            addText(row, "div",
-              "🎯 Assist: " + (p.ast / p.n).toFixed(1)
-            ).style.color = "#c4b5fd";
+            if (p.n < 10) {
 
-            addText(row, "div",
-              "🟠 Rimbalzi: " + (p.reb / p.n).toFixed(1)
-            ).style.color = "#fb923c";
+              addText(row, "small",
+                "⏳ Raccolta storico: " + p.n +
+                "/10 presenze"
+              ).style.color = "#fbbf24";
+
+            } else {
+
+              addText(row, "h4",
+                "📊 FREQUENZE STORICHE"
+              ).style.color = "#38bdf8";
+
+              let signals = 0;
+
+              for (const market of markets) {
+                for (const line of [...market.lines].reverse()) {
+
+                  const hits = p.samples.filter(
+                    x => x[market.key] >= line
+                  ).length;
+
+                  const rate = hits / p.n;
+
+                  if (rate < 0.70) continue;
+
+                  const z = 1.96;
+                  const n = p.n;
+
+                  const wilson = (
+                    rate + z*z/(2*n) -
+                    z*Math.sqrt(
+                      rate*(1-rate)/n + z*z/(4*n*n)
+                    )
+                  ) / (1 + z*z/n);
+
+                  addText(row, "div",
+                    market.name + " " + line + "+: " +
+                    Math.round(rate * 100) + "%"
+                  ).style.cssText =
+                    "color:" + market.color +
+                    ";font-weight:bold;font-size:18px;";
+
+                  addText(row, "small",
+                    hits + "/" + n +
+                    " · Wilson: " +
+                    Math.floor(wilson * 100) + "%"
+                  ).style.display = "block";
+
+                  signals++;
+                  break;
+                }
+              }
+
+              if (!signals) {
+                addText(row, "small",
+                  "Nessuna frequenza superiore o uguale al 70%.");
+              }
+            }
 
             details.appendChild(row);
           }
