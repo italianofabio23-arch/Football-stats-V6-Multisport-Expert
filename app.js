@@ -6556,19 +6556,26 @@ nbaPlayerImportBtn.onclick = async () => {
       addGames(list);
     }
 
-    const pendingCount = () =>
-      [...known.keys()].filter(id => !records.has(id)).length;
+        const checkedAt = fixtureSaved?.checkedAt || {};
 
-    let checked = 0;
+    const todayStart = Date.parse(
+      new Date(now).toISOString().slice(0, 10) +
+      "T00:00:00Z"
+    );
 
-    for (let i = 1; i <= 60; i++) {
-
-      if (pendingCount() >= 5 || checked >= 2) break;
+    for (const i of [1, 0]) {
 
       const date = new Date(now - i * 86400000)
         .toISOString().slice(0, 10);
 
-      if (Object.prototype.hasOwnProperty.call(days, date)) {
+      const lastScan = Number(checkedAt[date] || 0);
+
+      if (i === 1 &&
+          lastScan >= todayStart + 8 * 3600000) {
+        continue;
+      }
+
+      if (now - lastScan < 4 * 3600000) {
         continue;
       }
 
@@ -6582,13 +6589,23 @@ nbaPlayerImportBtn.onclick = async () => {
         throw new Error("Archivio giornaliero non valido");
       }
 
-      days[date] = response.games.filter(validGame);
+      const merged = new Map(
+        (days[date] || []).map(g => [String(g.id), g])
+      );
 
-      await SMART_CACHE.save(fixtureKey, { days });
+      for (const g of response.games.filter(validGame)) {
+        merged.set(String(g.id), g);
+      }
+
+      days[date] = [...merged.values()];
+      checkedAt[date] = Date.now();
+
+      await SMART_CACHE.save(fixtureKey, {
+        days,
+        checkedAt
+      });
 
       addGames(days[date]);
-
-      checked++;
 
       await new Promise(r => setTimeout(r, 1200));
     }
