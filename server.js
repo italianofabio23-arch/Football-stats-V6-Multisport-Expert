@@ -1419,16 +1419,36 @@ server.listen(
         // V182 - NBA CLOUD CONNECTION
     (async () => {
       try {
-        const base = new URL(process.env.SUPABASE_URL);
-        const key = process.env.SUPABASE_SECRET_KEY;
+                const url = (process.env.SUPABASE_URL || "").trim();
+        const key = (process.env.SUPABASE_SECRET_KEY || "").trim();
+
+        if (!url) {
+          return console.log("V182: URL MANCANTE");
+        }
+
+        if (!key) {
+          return console.log("V182: CHIAVE MANCANTE");
+        }
+
+        if (!key.startsWith("sb_secret_")) {
+          return console.log("V182: CHIAVE NON VALIDA");
+        }
+
+        let base;
+        try {
+          base = new URL(url);
+        } catch {
+          return console.log("V182: URL NON VALIDO");
+        }
 
         if (
           base.protocol !== "https:" ||
-          !base.hostname.endsWith(".supabase.co") ||
-          !key?.startsWith("sb_secret_")
+          !base.hostname.endsWith(".supabase.co")
         ) {
-          throw new Error("Configurazione non valida");
+          return console.log("V182: DOMINIO NON VALIDO");
         }
+
+        console.log("V182: CONFIGURAZIONE OK");
 
         const response = await fetch(
           new URL(
