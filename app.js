@@ -5956,7 +5956,7 @@ async function collectAutoHistory() {
 let nbaAutoStatus;
 
 try {
-
+  await v183SyncNBACloud();
   nbaAutoStatus =
     await v153UpdateNBA();
 
@@ -9729,7 +9729,8 @@ v166File.onchange = async () => {
       "",
       "RIPRISTINO COMPLETATO"
     ].join("\n");
-
+    out.textContent +=
+      "\n\n" + await v183SyncNBACloud();
   } catch (error) {
 
     out.textContent =
@@ -9838,3 +9839,80 @@ function v169LeagueComparison(
 
   return result;
 }
+// V183 - NBA CLOUD SYNCHRONIZATION
+let v183CloudTask = null;
+
+function v183SyncNBACloud() {
+  if (v183CloudTask) return v183CloudTask;
+
+  v183CloudTask = (async () => {
+    try {
+      setText("cacheStatus",
+        "NBA CLOUD: sincronizzazione...");
+
+      const result =
+        await SMART_CACHE.syncNBACloud();
+
+      const counts = result.counts || {};
+
+      const report = [
+        "NBA CLOUD V183",
+        result.errors
+          ? "SINCRONIZZAZIONE PARZIALE"
+          : "SINCRONIZZAZIONE OK",
+        "",
+        "NBA 2025-2026: " +
+          (counts.nba_bdl_valid_v150_2025 || 0),
+        "NBA 2026-2027: " +
+          (counts.nba_bdl_valid_v150_2026 || 0),
+        "Aggiornamenti giornalieri: " +
+          (counts.nba_bdl_daily_v153_2026 || 0),
+        "Partite giocatori: " +
+          (counts.nba_player_history_v177 || 0),
+        "Errori: " + result.errors,
+        "Richieste API sportive: 0"
+      ].join("\n");
+
+      setText("cacheStatus",
+        result.errors
+          ? "NBA CLOUD: verifica sincronizzazione"
+          : "NBA CLOUD: SINCRONIZZATO");
+
+      return report;
+
+    } catch (error) {
+      setText("cacheStatus",
+        "NBA CLOUD: memoria locale conservata");
+
+      return "NBA CLOUD: " + error.message;
+    }
+  })().finally(() => {
+    v183CloudTask = null;
+  });
+
+  return v183CloudTask;
+}
+
+const v183CloudBtn =
+  document.createElement("button");
+
+v183CloudBtn.type = "button";
+v183CloudBtn.className = "scan-button";
+
+v183CloudBtn.textContent =
+  "☁️ SINCRONIZZA NBA CLOUD";
+
+byId("multiSeasonReport").before(v183CloudBtn);
+
+v183CloudBtn.onclick = async () => {
+  v183CloudBtn.disabled = true;
+
+  try {
+    const report = await v183SyncNBACloud();
+    byId("multiSeasonReport").textContent = report;
+    renderDashboard();
+    alert(report);
+  } finally {
+    v183CloudBtn.disabled = false;
+  }
+};
