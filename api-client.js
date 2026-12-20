@@ -124,7 +124,7 @@ return true;
   
   
 
-  async function request(path) {
+    async function request(path, payload = undefined) {
 
     if (!hasToken()) {
 
@@ -146,12 +146,18 @@ return true;
       const response = await fetch(
         BASE_URL + path,
         {
-          method: "GET",
+                    method: payload === undefined ? "GET" : "POST",
 
           headers: {
-            Authorization:
-              "Bearer " + accessToken
+            Authorization: "Bearer " + accessToken,
+            ...(payload === undefined ? {} : {
+              "Content-Type": "application/json"
+            })
           },
+
+          body: payload === undefined
+            ? undefined
+            : JSON.stringify(payload),
 
           cache: "no-store",
 
@@ -1014,7 +1020,11 @@ getNBARecent: (
     getBasketArchive,
         getSportArchive,
     getSeasonHistory,
-    getAllArchives
+        getAllArchives,
+    getNBACloud: () =>
+      request("/api/nba/cloud"),
+    saveNBACloud: (key, payload) =>
+      request("/api/nba/cloud", { key, payload })
   });
   
     
