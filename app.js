@@ -8218,7 +8218,9 @@ function v148NbaName(value) {
   return aliases[name] || name;
 }
 
-async function v148NbaTeamMap(recover = false) {
+async function v148NbaTeamMap(
+  recover = false, backupEntries = []
+) {
 
   const ids = new Map();
   const leagues = new Set();
@@ -8387,7 +8389,78 @@ const excluded = [...teams.keys()]
 for (const name of excluded) {
   teams.delete(name);
 }
+// V183.7 - VERIFIED NBA MAPPING RECOVERY
+if (
+  teams.size === 29 &&
+  !conflicts.some(n => official.has(n))
+) {
+  const name = [...official].find(
+    n => !teams.has(n)
+  );
 
+  const records = [...backupEntries];
+
+  for (const key of [
+    "nba_bdl_valid_v150_2025",
+    "nba_bdl_valid_v150_2026"
+  ]) {
+    const saved = await SMART_CACHE.load(key);
+    if (saved?.data) {
+      records.push([key, saved.data]);
+    }
+  }
+
+  const candidates = new Map();
+
+  for (const [key, data] of records) {
+    if (
+      !/^nba_bdl_valid_v150_202[56]$/.test(key) ||
+      data?.source !== "BALLDONTLIE" ||
+      data.season !== key.slice(-4) ||
+      !Number.isFinite(data.validatedAt) ||
+      !Array.isArray(data.games)
+    ) continue;
+
+    for (const g of data.games) {
+      for (const side of ["home", "away"]) {
+        const team = g.teams?.[side];
+
+        if (v148NbaName(team?.name) !== name) {
+          continue;
+        }
+
+        const id = String(team?.id);
+
+        if (!/^\d+$/.test(id) ||
+            [...teams.values()].includes(id)) {
+          continue;
+        }
+
+        const verified = new Map(teams);
+        verified.set(name, id);
+
+        if (v150ValidateNBA(g, data.season, {
+          teams: verified,
+          leagueId: [...leagues][0]
+        }) !== "valid") continue;
+
+        if (!candidates.has(id)) {
+          candidates.set(id, new Set());
+        }
+
+        candidates.get(id).add(String(g.id));
+      }
+    }
+  }
+
+  if (candidates.size === 1) {
+    const [id, games] = [...candidates][0];
+
+    if (games.size >= 3) {
+      teams.set(name, id);
+    }
+  }
+}
 // V161 - NBA OFFICIAL TEAM REGISTRY
 const leagueId = [...leagues][0];
 const registryKey = "nba_team_registry_v161_" + leagueId;
@@ -9598,7 +9671,7 @@ v166File.onchange = async () => {
       throw new Error("Nessun archivio NBA");
     }
 
-        const mapping = await v148NbaTeamMap(true);
+            const mapping = await v148NbaTeamMap(true, entries);
 
     if (
       mapping.teams.size !== 30 ||
