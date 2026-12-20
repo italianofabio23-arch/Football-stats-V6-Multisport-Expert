@@ -1416,5 +1416,38 @@ server.listen(
     console.log(
       "Porta: " + PORT
     );
+        // V182 - NBA CLOUD CONNECTION
+    (async () => {
+      try {
+        const base = new URL(process.env.SUPABASE_URL);
+        const key = process.env.SUPABASE_SECRET_KEY;
+
+        if (
+          base.protocol !== "https:" ||
+          !base.hostname.endsWith(".supabase.co") ||
+          !key?.startsWith("sb_secret_")
+        ) {
+          throw new Error("Configurazione non valida");
+        }
+
+        const response = await fetch(
+          new URL(
+            "/rest/v1/v6_nba_archive?select=archive_key&limit=1",
+            base
+          ),
+          {
+            headers: { apikey: key },
+            redirect: "error",
+            signal: AbortSignal.timeout(15000)
+          }
+        );
+
+        console.log(response.ok
+          ? "V182 NBA CLOUD: CONNESSIONE OK"
+          : "V182 NBA CLOUD: HTTP " + response.status);
+      } catch {
+        console.log("V182 NBA CLOUD: CONNESSIONE FALLITA");
+      }
+    })();
   }
 );
