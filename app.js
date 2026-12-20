@@ -9598,7 +9598,7 @@ v166File.onchange = async () => {
       throw new Error("Nessun archivio NBA");
     }
 
-    const mapping = await v148NbaTeamMap(false);
+        const mapping = await v148NbaTeamMap(true);
 
     if (
       mapping.teams.size !== 30 ||
