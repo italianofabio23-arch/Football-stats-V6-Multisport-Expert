@@ -236,24 +236,175 @@ const server = http.createServer(
       ALLOWED_ORIGIN
     );
 
-    res.setHeader(
-      "Access-Control-Allow-Methods",
-      "GET, OPTIONS"
-    );
+        res.setHeader("Access-Control-Allow-Methods",
+      "GET, POST, OPTIONS");
 
-    res.setHeader(
-      "Access-Control-Allow-Headers",
-      "Authorization, Content-Type"
-    );
+    res.setHeader("Access-Control-Allow-Headers",
+      "Authorization, Content-Type");
 
     if (req.method === "OPTIONS") {
-
       res.writeHead(204);
       return res.end();
     }
 
-    if (req.method !== "GET") {
+    // V183 - NBA CLOUD ARCHIVE
+    if (req.url === "/api/nba/cloud") {
 
+      if (!authorized(req)) {
+        return sendJSON(res, 401, {
+          error: "Accesso non autorizzato"
+        });
+      }
+
+      const keys = [
+        "nba_bdl_valid_v150_2025",
+        "nba_bdl_valid_v150_2026",
+        "nba_bdl_daily_v153_2026",
+        "nba_player_history_v177"
+      ];
+
+      try {
+        const base = new URL(
+          process.env.SUPABASE_URL.trim()
+        );
+
+        const secret =
+          process.env.SUPABASE_SECRET_KEY.trim();
+
+        if (base.protocol !== "https:" ||
+            !base.hostname.endsWith(".supabase.co") ||
+            !secret.startsWith("sb_secret_")) {
+          throw new Error("Cloud non configurato");
+        }
+
+        const headers = {
+          apikey: secret,
+          "Content-Type": "application/json"
+        };
+
+        let target;
+        let body;
+
+        if (req.method === "GET") {
+          target = new URL(
+            "/rest/v1/v6_nba_archive", base
+          );
+
+          target.searchParams.set(
+            "select", "archive_key,payload"
+          );
+
+          target.searchParams.set(
+            "archive_key",
+            "in.(" + keys.join(",") + ")"
+          );
+
+        } else if (req.method === "POST") {
+
+          let size = 0;
+          const chunks = [];
+
+          for await (const chunk of req) {
+            size += chunk.length;
+
+            if (size > 8 * 1024 * 1024) {
+              return sendJSON(res, 413, {
+                error: "Archivio troppo grande"
+              });
+            }
+            chunks.push(chunk);
+          }
+
+          let input;
+          try {
+            input = JSON.parse(
+              Buffer.concat(chunks).toString("utf8")
+            );
+          } catch {
+            return sendJSON(res, 400, {
+              error: "JSON non valido"
+            });
+          }
+
+          const key = input?.key;
+          const payload = input?.payload;
+          const games = payload?.games;
+          const player = key ===
+            "nba_player_history_v177";
+
+          if (
+            !keys.includes(key) ||
+            !Array.isArray(games) ||
+            !games.length ||
+            games.length > 3000 ||
+            !games.every(g =>
+              g && (player ? /^\d+$/ : /^bdl_\d+$/)
+                .test(String(g.id))
+            ) ||
+            new Set(games.map(g => String(g.id)))
+              .size !== games.length ||
+            (!player && (
+              payload.source !== "BALLDONTLIE" ||
+              payload.sport !== "basketball" ||
+              payload.season !== key.slice(-4) ||
+              !Number.isFinite(payload.validatedAt)
+            )) ||
+            (player && !games.every(g =>
+              Array.isArray(g.players) &&
+              g.players.length >= 10
+            ))
+          ) {
+            return sendJSON(res, 400, {
+              error: "Archivio NBA non valido"
+            });
+          }
+
+          target = new URL(
+            "/rest/v1/rpc/v6_nba_merge", base
+          );
+
+          body = JSON.stringify({
+            p_key: key,
+            p_data: payload
+          });
+
+        } else {
+          return sendJSON(res, 405, {
+            error: "Metodo non consentito"
+          });
+        }
+
+        const response = await fetch(target, {
+          method: req.method,
+          headers,
+          body,
+          redirect: "error",
+          signal: AbortSignal.timeout(30000)
+        });
+
+        if (!response.ok) {
+          console.error(
+            "V183 NBA CLOUD HTTP", response.status
+          );
+          return sendJSON(res, 502, {
+            error: "Archivio cloud non disponibile"
+          });
+        }
+
+        const data = await response.json();
+
+        console.log("V183 NBA CLOUD", req.method, "OK");
+
+        return sendJSON(res, 200, data);
+
+      } catch {
+        return sendJSON(res, 503, {
+          error: "Connessione NBA Cloud non disponibile"
+        });
+      }
+    }
+
+    if (req.method !== "GET") {
       return sendJSON(res, 405, {
         error: "Metodo non consentito"
       });
